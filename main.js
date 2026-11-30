@@ -51,7 +51,8 @@ filterButtons.forEach((button) => button.addEventListener('click', () => {
   sortedCards.forEach((card) => archiveGrid?.append(card));
   let visible = 0;
   archiveCards.forEach((card) => {
-    const show = filter === 'all' || (readingInOrder ? card.dataset.readingOrder !== '' : card.dataset.category === filter);
+    const categories = (card.dataset.categories || card.dataset.category).split(' ');
+    const show = filter === 'all' || (readingInOrder ? card.dataset.readingOrder !== '' : categories.includes(filter));
     card.hidden = !show;
     if (show) visible += 1;
   });

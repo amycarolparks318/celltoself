@@ -97,7 +97,7 @@ while (orderedPost && !visitedRoutes.has(postRoute(orderedPost))) {
   visitedRoutes.add(route);
   orderedPost = postsByRoute.get(readNextRoute(orderedPost));
 }
-for (const slug of ['hey-thats-mine', 'sometimes-home-was-hayley', 'nothing-exciting-to-report', 'the-stuff-in-the-shower', 'here-in-the-waiting', 'you-get-to-decide', 'the-other-side-of-a-second-chance', 'a-little-busy-a-lot-blessed', 'one-year-home-an-update-to-persevere', 'the-future-i-was-afraid-to-invest-in']) {
+for (const slug of ['hey-thats-mine', 'sometimes-home-was-hayley', 'nothing-exciting-to-report', 'the-stuff-in-the-shower', 'here-in-the-waiting', 'you-get-to-decide', 'the-other-side-of-a-second-chance', 'a-little-busy-a-lot-blessed', 'one-year-home-an-update-to-persevere', 'the-future-i-was-afraid-to-invest-in', 'a-bowl-a-plate-and-a-brand-new-wardrobe']) {
   const post = data.posts.find((item) => item.slug === slug);
   if (post && !visitedRoutes.has(postRoute(post))) {
     readingOrder.push(post);
@@ -165,7 +165,7 @@ function storyCard(post, prefix, index = 0, hidden = false) {
   const cat = category(post);
   const description = strip(post.excerpt || post.content).slice(0, 180).replace(/\s+\S*$/, '') + '…';
   const orderIndex = readingOrderIndex.get(postRoute(post));
-  return `<article class="archive-card${hidden ? ' is-older-story' : ''}" data-category="${cat.slug}" data-default-order="${index}" data-reading-order="${orderIndex ?? ''}"${hidden ? ' hidden' : ''}>
+  return `<article class="archive-card${hidden ? ' is-older-story' : ''}" data-category="${cat.slug}" data-categories="${post.categories.map(({ slug }) => esc(slug)).join(' ')}" data-default-order="${index}" data-reading-order="${orderIndex ?? ''}"${hidden ? ' hidden' : ''}>
     ${post.featuredImage ? `<img src="${localMediaUrl(post.featuredImage, prefix)}" alt="${esc(post.featuredImageAlt || decode(post.title))}" loading="lazy">` : `<div class="card-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</div>`}
     <div class="archive-card-copy"><p class="story-meta"><span>${esc(cat.name)}</span>${writtenTimeline(post)}</p><h2><a href="${prefix}${postRoute(post)}/">${esc(post.title)}</a></h2><p>${esc(description)}</p><a class="text-link" href="${prefix}${postRoute(post)}/">Read Story</a></div>
   </article>`;
@@ -187,7 +187,7 @@ const palsBody = `<section class="page-hero page-hero--pals"><p class="eyebrow">
 await save('dear-prison-pals', layout({ route: 'dear-prison-pals', title: 'Dear Prison Pals', description: 'Letters from freedom to friends still inside.', active: 'pals', body: palsBody }));
 
 for (const cat of data.categories) {
-  const posts = data.posts.filter((post) => category(post).slug === cat.slug);
+  const posts = data.posts.filter((post) => post.categories.some(({ slug }) => slug === cat.slug));
   const body = `<section class="page-hero"><p class="eyebrow">Story category</p><h1>${esc(cat.name)}</h1><p>${esc(strip(cat.description) || `${posts.length} stories from this chapter of Cell to Self.`)}</p></section><section class="archive-section"><div class="archive-grid">${posts.map((post, index) => storyCard(post, '../../', index)).join('')}</div></section>`;
   await save(`category/${cat.slug}`, layout({ route: `category/${cat.slug}`, title: cat.name, description: strip(cat.description) || `Read ${cat.name} stories.`, active: cat.slug === 'dear-prison-pals' ? 'pals' : 'stories', body }));
 }
