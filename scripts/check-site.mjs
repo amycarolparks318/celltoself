@@ -31,7 +31,7 @@ for (const file of htmlFiles) {
 
   for (const match of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
     const value = match[1];
-    if (/^(?:https?:|mailto:|tel:|data:|#)/.test(value)) continue;
+    if (/^(?:https?:|mailto:|sms:|tel:|data:|#)/.test(value)) continue;
     linksChecked += 1;
     const clean = value.split(/[?#]/)[0];
     if (!clean) continue;

@@ -112,6 +112,38 @@ const articleResponseNote = document.querySelector('.story-page .article-respons
 if (articleResponseNote) articleResponseNote.textContent = 'Comments go privately to Amy. Update signups are never shown publicly.';
 const articleSubscribeCopy = document.querySelector('.story-page .article-subscribe > p:not(.eyebrow)');
 if (articleSubscribeCopy) articleSubscribeCopy.textContent = 'Sign up above for new-blog updates, or explore the complete archive.';
+const storyShare = document.querySelector('.story-share');
+const storyUrl = document.querySelector('link[rel="canonical"]')?.href;
+if (storyShare && storyUrl) {
+  const status = storyShare.querySelector('[data-share-status]');
+  const textLink = storyShare.querySelector('[data-share-text]');
+  if (/iPad|iPhone|iPod/.test(navigator.userAgent)) {
+    textLink.href = `sms:&body=${encodeURIComponent(storyUrl)}`;
+  }
+  const more = storyShare.querySelector('[data-share-more]');
+  if (navigator.share) {
+    more.hidden = false;
+    more.addEventListener('click', async () => {
+      try {
+        await navigator.share({ title: document.querySelector('h1').textContent, url: storyUrl });
+      } catch (error) {
+        if (error.name !== 'AbortError') status.textContent = 'Sharing is unavailable. Try Copy link.';
+      }
+    });
+  }
+  const copy = storyShare.querySelector('[data-share-copy]');
+  if (navigator.clipboard?.writeText) {
+    copy.hidden = false;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(storyUrl);
+        status.textContent = 'Link copied.';
+      } catch {
+        status.textContent = 'Copy the story URL from your address bar.';
+      }
+    });
+  }
+}
 if (contactForm && formSuccess && contactParams.get('sent') === '1') {
   formSuccess.hidden = false;
   contactForm.hidden = true;
