@@ -111,7 +111,15 @@ function cleanArticle(html, prefix = '../') {
     .replace(/<div class="wp-block-buttons[\s\S]*$/i, '')
     .replace(/\s(?:srcset|sizes|data-[\w-]+)="[^"]*"/g, '')
     .replace(/https:\/\/(?:i0\.wp\.com\/)?celltoself\.com\/wp-content\/uploads\/([^"'<\s?]+)(?:\?[^"'<\s]*)?/gi, (_, mediaPath) => `${prefix}assets/media/${preferredMediaPath(mediaPath)}`)
-    .replace(/href="https:\/\/celltoself\.com\//g, `href="${prefix}`);
+    .replace(/href="https:\/\/celltoself\.com\//g, `href="${prefix}`)
+    .replace(/<a\b[^>]*>[\s\S]*?<\/a>|<img\b[^>]*>/gi, (tag) => {
+      const src = tag.startsWith('<img') && tag.match(/\ssrc="([^"]+)"/i)?.[1];
+      return src ? linkStoryImage(src, tag) : tag;
+    });
+}
+
+function linkStoryImage(src, image) {
+  return `<a class="story-image-link" href="${src}" target="_blank" rel="noopener" aria-label="Open full-size image in a new tab" title="Open full-size image">${image}</a>`;
 }
 
 function preferredMediaPath(mediaPath) {
@@ -166,7 +174,7 @@ function storyCard(post, prefix, index = 0, hidden = false) {
   const description = strip(post.excerpt || post.content).slice(0, 180).replace(/\s+\S*$/, '') + '…';
   const orderIndex = readingOrderIndex.get(postRoute(post));
   return `<article class="archive-card${hidden ? ' is-older-story' : ''}" data-category="${cat.slug}" data-categories="${post.categories.map(({ slug }) => esc(slug)).join(' ')}" data-default-order="${index}" data-reading-order="${orderIndex ?? ''}"${hidden ? ' hidden' : ''}>
-    ${post.featuredImage ? `<img src="${localMediaUrl(post.featuredImage, prefix)}" alt="${esc(post.featuredImageAlt || decode(post.title))}" loading="lazy">` : `<div class="card-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</div>`}
+    ${post.featuredImage ? `<a class="archive-card-image" href="${prefix}${postRoute(post)}/" aria-label="Read ${esc(post.title)}"><img src="${localMediaUrl(post.featuredImage, prefix)}" alt="" loading="lazy"></a>` : `<div class="card-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</div>`}
     <div class="archive-card-copy"><p class="story-meta"><span>${esc(cat.name)}</span>${writtenTimeline(post)}</p><h2><a href="${prefix}${postRoute(post)}/">${esc(post.title)}</a></h2><p>${esc(description)}</p><a class="text-link" href="${prefix}${postRoute(post)}/">Read Story</a></div>
   </article>`;
 }
@@ -221,7 +229,7 @@ for (let index = 0; index < data.posts.length; index += 1) {
     ? `<p>${esc(reentryNote)} <a href="${prefix}sunrise/">Explore Cell to Sunrise reentry resources</a>.</p>`
     : '';
   const commentUrl = `${prefix}stay-connected/?post=${encodeURIComponent(strip(post.title))}#contact-form`;
-  const body = `<article class="${storyClasses.join(' ')}"><header class="article-header"><a class="back-link" href="${prefix}stories/">Back to Stories</a><p class="story-meta"><a href="${prefix}category/${cat.slug}/">${esc(cat.name)}</a>${writtenTimeline(post)}</p><h1>${esc(post.title)}</h1>${post.featuredImage ? `<img class="article-featured" src="${localMediaUrl(post.featuredImage, prefix)}" alt="${esc(post.featuredImageAlt || decode(post.title))}">` : ''}</header><div class="article-content">${writtenTimelineOverrides[post.slug] ? `<p class="story-timeline-intro">${writtenTimelineLabel(post)}</p>` : ''}${cleanArticle(post.content, prefix)}${reentryLink}</div><nav class="story-pagination" aria-label="Story navigation">${previous ? `<a href="${prefix}${postRoute(previous)}/"><span>Previous Story</span><strong>${esc(previous.title)}</strong></a>` : '<span></span>'}${next ? `<a href="${prefix}${postRoute(next)}/"><span>Next Story</span><strong>${esc(next.title)}</strong></a>` : '<span></span>'}</nav><aside class="article-response" aria-label="Respond to this story"><p>Have a thought about this story?</p><a class="button-link article-comment-button" href="${commentUrl}">Send Amy a quick comment</a><small>Your message goes privately to Amy.</small></aside><section class="article-subscribe"><p class="eyebrow">The story is still unfolding</p><h2>Stay connected.</h2><p>Email subscription is coming soon. Until then, explore the complete archive.</p><a class="button-link" href="${prefix}stories/">Explore All Stories</a></section></article>`;
+  const body = `<article class="${storyClasses.join(' ')}"><header class="article-header"><a class="back-link" href="${prefix}stories/">Back to Stories</a><p class="story-meta"><a href="${prefix}category/${cat.slug}/">${esc(cat.name)}</a>${writtenTimeline(post)}</p><h1>${esc(post.title)}</h1>${post.featuredImage ? linkStoryImage(localMediaUrl(post.featuredImage, prefix), `<img class="article-featured" src="${localMediaUrl(post.featuredImage, prefix)}" alt="${esc(post.featuredImageAlt || decode(post.title))}">`) : ''}</header><div class="article-content">${writtenTimelineOverrides[post.slug] ? `<p class="story-timeline-intro">${writtenTimelineLabel(post)}</p>` : ''}${cleanArticle(post.content, prefix)}${reentryLink}</div><nav class="story-pagination" aria-label="Story navigation">${previous ? `<a href="${prefix}${postRoute(previous)}/"><span>Previous Story</span><strong>${esc(previous.title)}</strong></a>` : '<span></span>'}${next ? `<a href="${prefix}${postRoute(next)}/"><span>Next Story</span><strong>${esc(next.title)}</strong></a>` : '<span></span>'}</nav><aside class="article-response" aria-label="Respond to this story"><p>Have a thought about this story?</p><a class="button-link article-comment-button" href="${commentUrl}">Send Amy a quick comment</a><small>Your message goes privately to Amy.</small></aside><section class="article-subscribe"><p class="eyebrow">The story is still unfolding</p><h2>Stay connected.</h2><p>Email subscription is coming soon. Until then, explore the complete archive.</p><a class="button-link" href="${prefix}stories/">Explore All Stories</a></section></article>`;
   const socialImage = post.featuredImage
     ? `https://www.celltoself.com${localMediaUrl(post.featuredImage, '').replace(/\.(?:webp|png)$/i, '.jpg').replace(/^/, '/')}`
     : undefined;
