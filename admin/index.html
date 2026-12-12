@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Writing desk | Cell to Self</title>
+<link rel="stylesheet" href="../styles.css">
+<a class="skip-link" href="#main-content">Skip to writing desk</a>
+<nav aria-label="Main navigation"><a href="../index.html">Back to Cell to Self</a></nav>
+<main id="main-content" class="article-content">
+  <h1>Cell to Self writing desk</h1>
+  <p id="status" role="status" aria-live="polite"></p>
+  <form id="login" class="contact-form" hidden>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button class="button-link">Sign in</button>
+  </form>
+  <section id="workspace" hidden>
+    <button id="logout" type="button">Sign out</button>
+    <h2>Saved writing</h2>
+    <ul id="entries"></ul>
+    <button id="new-entry" type="button">New idea or draft</button>
+    <form id="editor" class="contact-form">
+      <label for="kind">Type</label>
+      <select id="kind"><option value="idea">Idea</option><option value="draft">Draft</option></select>
+      <label for="title">Title</label>
+      <input id="title" maxlength="200" required>
+      <label for="body">Writing</label>
+      <textarea id="body" rows="12"></textarea>
+      <button class="button-link">Save privately</button>
+    </form>
+  </section>
+</main>
+<footer class="site-footer">Cell to Self</footer>
+<script type="module" src="./workspace.js"></script>
+</html>

@@ -60,7 +60,7 @@ for (const post of [...localPosts, ...importedData.posts]) {
   try { await access(path.join(root, 'assets', 'media', mediaPath)); }
   catch { failures.push(`${route}: missing social image ${mediaPath}`); }
 }
-const expectedPages = 1 + 6 + importedData.categories.length + importedData.posts.length + localPosts.length;
+const expectedPages = 2 + 6 + importedData.categories.length + importedData.posts.length + localPosts.length;
 if (htmlFiles.length !== expectedPages) failures.push(`Expected ${expectedPages} HTML pages, found ${htmlFiles.length}`);
 
 const storiesHtml = await readFile(path.join(root, 'stories', 'index.html'), 'utf8');
