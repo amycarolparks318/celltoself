@@ -1,0 +1,53 @@
+.desk {
+  background: #f7f4ee;
+  color: #24332f;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.desk [hidden] { display: none !important; }
+.desk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .85rem max(1rem, calc((100% - 68rem) / 2));
+  background: #fffdfa;
+  border-bottom: 1px solid #dfded4;
+}
+.desk-bar img { display: block; width: min(42vw, 12rem); height: auto; }
+.desk-main { width: min(68rem, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0; flex: 1; }
+.desk-main:has(#workspace[hidden]) { max-width: 29rem; }
+.desk h1 { margin: 0; font: 500 clamp(2.3rem, 6vw, 3.75rem)/1 Georgia, serif; }
+.desk h2 { margin: 0; font: 500 1.45rem Georgia, serif; }
+.desk-intro, #empty-entries { color: #535e56; }
+.desk #status:empty { display: none; }
+.desk #status:not(:empty) { padding: .75rem 1rem; background: #e8eee8; border-radius: .5rem; }
+#workspace { display: grid; grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.desk-panel { background: #fffdfa; border: 1px solid #dfded4; border-radius: .85rem; padding: clamp(1rem, 3vw, 1.75rem); }
+.desk-form { display: grid; gap: .65rem; }
+.desk-form label { font-weight: 650; margin-top: .45rem; }
+.desk-form :is(input, select, textarea), .desk button {
+  border: 1px solid #88998f;
+  border-radius: .45rem;
+  padding: .72rem .85rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+.desk-form textarea { resize: vertical; line-height: 1.6; font-family: Georgia, serif; }
+.desk button { cursor: pointer; }
+.desk button:disabled { opacity: .65; cursor: wait; }
+.desk :focus-visible { outline: 2px solid #24665e; outline-offset: 3px; }
+.desk button.button-link { justify-self: start; background: #23574e; color: white; margin-top: .45rem; }
+.desk-library #new-entry { margin-top: .9rem; }
+.desk-library ul { padding: 0; margin: .8rem 0 0; list-style: none; display: grid; gap: .4rem; }
+.desk-library li button { width: 100%; text-align: left; overflow-wrap: anywhere; }
+.desk-library button[aria-current="true"] { background: #e8eee8; border-color: #23574e; }
+.desk-library small { display: block; color: #535e56; margin-bottom: .2rem; }
+.desk .site-footer { display: block; padding: 1rem; text-align: center; }
+@media (max-width: 680px) {
+  .desk-main { padding-top: 2rem; }
+  #workspace { grid-template-columns: minmax(0, 1fr); }
+  .desk-library ul { max-height: 12rem; overflow: auto; }
+}

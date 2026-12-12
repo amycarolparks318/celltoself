@@ -5,12 +5,18 @@
 <meta name="robots" content="noindex">
 <title>Writing desk | Cell to Self</title>
 <link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="./desk.css">
+<body class="desk">
 <a class="skip-link" href="#main-content">Skip to writing desk</a>
-<nav aria-label="Main navigation"><a href="../index.html">Back to Cell to Self</a></nav>
-<main id="main-content" class="article-content">
-  <h1>Cell to Self writing desk</h1>
+<nav class="desk-bar" aria-label="Main navigation">
+  <a href="../index.html"><img src="../assets/images/cell-to-self-horizontal-logo.webp" alt="Cell to Self home"></a>
+  <button id="logout" type="button" hidden>Sign out</button>
+</nav>
+<main id="main-content" class="desk-main">
+  <h1>Writing desk</h1>
+  <p class="desk-intro">A private place for ideas and drafts.</p>
   <p id="status" role="status" aria-live="polite"></p>
-  <form id="login" class="contact-form" hidden>
+  <form id="login" class="desk-panel desk-form" hidden>
     <label for="email">Email</label>
     <input id="email" type="email" autocomplete="username" required>
     <label for="password">Password</label>
@@ -18,21 +24,25 @@
     <button class="button-link">Sign in</button>
   </form>
   <section id="workspace" hidden>
-    <button id="logout" type="button">Sign out</button>
-    <h2>Saved writing</h2>
-    <ul id="entries"></ul>
-    <button id="new-entry" type="button">New idea or draft</button>
-    <form id="editor" class="contact-form">
+    <aside class="desk-panel desk-library">
+      <h2>Saved writing</h2>
+      <button id="new-entry" type="button">+ New idea or draft</button>
+      <p id="empty-entries" hidden>Your saved ideas and drafts will appear here.</p>
+      <ul id="entries"></ul>
+    </aside>
+    <form id="editor" class="desk-panel desk-form">
+      <h2 id="editor-heading">New idea or draft</h2>
       <label for="kind">Type</label>
       <select id="kind"><option value="idea">Idea</option><option value="draft">Draft</option></select>
       <label for="title">Title</label>
-      <input id="title" maxlength="200" required>
+      <input id="title" maxlength="200" placeholder="Give it a title" required>
       <label for="body">Writing</label>
-      <textarea id="body" rows="12"></textarea>
+      <textarea id="body" rows="12" placeholder="Start writing…"></textarea>
       <button class="button-link">Save privately</button>
     </form>
   </section>
 </main>
 <footer class="site-footer">Cell to Self</footer>
-<script type="module" src="./workspace.js"></script>
+<script type="module" src="./workspace.js?v=2"></script>
+</body>
 </html>

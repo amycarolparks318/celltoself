@@ -23,6 +23,11 @@ async function request(path, options = {}) {
 
 function edit(entry) {
   selected = entry?.id;
+  byId('editor-heading').textContent = entry ? 'Edit saved writing' : 'New idea or draft';
+  document.querySelectorAll('#entries button').forEach((button) => {
+    if (button.dataset.entry === selected) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  });
   byId('kind').value = entry?.kind ?? 'idea';
   byId('title').value = entry?.title ?? '';
   byId('body').value = entry?.body ?? '';
@@ -30,11 +35,16 @@ function edit(entry) {
 
 async function loadEntries() {
   const entries = await request('/rest/v1/blog_workspace?select=id,kind,title,body&order=updated_at.desc');
+  byId('empty-entries').hidden = entries.length > 0;
   byId('entries').replaceChildren(...entries.map((entry) => {
     const item = document.createElement('li');
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = `${entry.kind === 'idea' ? 'Idea' : 'Draft'}: ${entry.title}`;
+    button.dataset.entry = entry.id;
+    if (selected === entry.id) button.setAttribute('aria-current', 'true');
+    const label = document.createElement('small');
+    label.textContent = entry.kind === 'idea' ? 'Idea' : 'Draft';
+    button.append(label, entry.title);
     button.addEventListener('click', () => {
       edit(entry);
       byId('title').focus();
@@ -77,6 +87,7 @@ submit(login, async () => {
   }
   login.hidden = true;
   workspace.hidden = false;
+  byId('logout').hidden = false;
   byId('new-entry').focus();
 });
 
@@ -93,6 +104,7 @@ submit(editor, async () => {
   });
   if (!saved) throw new Error('The entry could not be saved.');
   selected = saved.id;
+  byId('editor-heading').textContent = 'Edit saved writing';
   status.textContent = 'Saved privately.';
   await loadEntries();
 });
