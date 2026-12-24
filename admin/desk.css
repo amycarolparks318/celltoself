@@ -27,6 +27,14 @@
 .desk-panel { background: #fffdfa; border: 1px solid #dfded4; border-radius: .85rem; padding: clamp(1rem, 3vw, 1.75rem); }
 .desk-form { display: grid; gap: .65rem; }
 .desk-form label { font-weight: 650; margin-top: .45rem; }
+.desk-form fieldset { min-width: 0; margin-top: 1rem; border: 1px solid #dfded4; border-radius: .45rem; }
+.desk-form fieldset label { display: block; }
+.desk-form #publish { justify-self: start; }
+.desk-form > *, #photo, #photo-alt { min-width: 0; max-width: 100%; }
+#photo-preview { display: block; width: 100%; max-height: 18rem; object-fit: contain; }
+#photo-details { display: grid; gap: .6rem; }
+#remove-photo { justify-self: start; }
+#photo-note { font-size: .95rem; }
 .desk-form :is(input, select, textarea), .desk button {
   border: 1px solid #88998f;
   border-radius: .45rem;

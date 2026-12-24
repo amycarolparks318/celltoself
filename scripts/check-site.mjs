@@ -1,5 +1,6 @@
 import { access, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { readPublishedPosts } from './published-posts.mjs';
 
 const root = process.cwd();
 const ignored = new Set(['.git', 'node_modules', 'content', 'scripts', 'sunrise']); // sunrise/ is the standalone Cell to Sunrise app
@@ -60,13 +61,14 @@ for (const post of [...localPosts, ...importedData.posts]) {
   try { await access(path.join(root, 'assets', 'media', mediaPath)); }
   catch { failures.push(`${route}: missing social image ${mediaPath}`); }
 }
-const expectedPages = 2 + 6 + importedData.categories.length + importedData.posts.length + localPosts.length;
+const publishedPosts = await readPublishedPosts(importedData.categories);
+const expectedPages = 2 + 6 + importedData.categories.length + importedData.posts.length + localPosts.length + publishedPosts.length;
 if (htmlFiles.length !== expectedPages) failures.push(`Expected ${expectedPages} HTML pages, found ${htmlFiles.length}`);
 
 const storiesHtml = await readFile(path.join(root, 'stories', 'index.html'), 'utf8');
 const orderedCards = [...storiesHtml.matchAll(/data-reading-order="(\d+)"/g)].map((match) => Number(match[1])).sort((a, b) => a - b);
 if (!storiesHtml.includes('data-filter="reading-order"')) failures.push('Stories page: missing Read in Order control');
-const expectedOrderedStories = 25 + localPosts.length;
+const expectedOrderedStories = 25 + localPosts.length + publishedPosts.length;
 if (orderedCards.length !== expectedOrderedStories || orderedCards.some((value, index) => value !== index)) {
   failures.push(`Stories page: expected a continuous ${expectedOrderedStories}-story reading order, found ${orderedCards.length}`);
 }

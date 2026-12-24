@@ -39,10 +39,30 @@
       <label for="body">Writing</label>
       <textarea id="body" rows="12" placeholder="Start writing…"></textarea>
       <button class="button-link">Save privately</button>
+      <fieldset>
+        <legend>Series for publication</legend>
+        <label><input type="checkbox" name="series" value="dear-prison-pals"> Dear Prison Pals</label>
+        <label><input type="checkbox" name="series" value="after-the-headline"> After the Headline</label>
+        <label><input type="checkbox" name="series" value="healing-in-real-time"> Healing in Real Time</label>
+        <label><input type="checkbox" name="series" value="ink-on-the-inside"> Ink on the Inside</label>
+      </fieldset>
+      <fieldset>
+        <legend>Featured picture (optional)</legend>
+        <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a featured picture">
+        <p id="photo-note">Choose a JPG, PNG, or WebP when you’re ready to publish. Private saves keep the text only.</p>
+        <div id="photo-details" hidden>
+          <img id="photo-preview" alt="Featured picture preview">
+          <label for="photo-alt">Describe the picture for readers</label>
+          <input id="photo-alt" maxlength="250">
+          <button id="remove-photo" type="button">Remove picture</button>
+        </div>
+      </fieldset>
+      <button id="publish" class="button-link" type="submit">Publish draft</button>
+      <a id="published-link" hidden>Open story once Vercel finishes deploying</a>
     </form>
   </section>
 </main>
 <footer class="site-footer">Cell to Self</footer>
-<script type="module" src="./workspace.js?v=2"></script>
+<script type="module" src="./workspace.js?v=4"></script>
 </body>
 </html>

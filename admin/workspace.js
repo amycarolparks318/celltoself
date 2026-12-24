@@ -21,8 +21,51 @@ async function request(path, options = {}) {
   return response.json();
 }
 
+const photo = byId('photo');
+function clearPhoto() {
+  photo.value = '';
+  URL.revokeObjectURL(byId('photo-preview').src);
+  byId('photo-preview').removeAttribute('src');
+  byId('photo-details').hidden = true;
+  byId('photo-alt').value = '';
+}
+photo.addEventListener('change', () => {
+  const file = photo.files[0];
+  if (!file) return clearPhoto();
+  URL.revokeObjectURL(byId('photo-preview').src);
+  byId('photo-preview').src = URL.createObjectURL(file);
+  byId('photo-details').hidden = false;
+});
+byId('remove-photo').addEventListener('click', clearPhoto);
+
+async function preparePhoto(file) {
+  if (!file) return undefined;
+  const preview = byId('photo-preview');
+  try {
+    await preview.decode();
+  } catch {
+    throw new Error('Choose a readable JPG, PNG, or WebP picture.');
+  }
+  const canvas = document.createElement('canvas');
+  const scale = Math.min(1, 1600 / Math.max(preview.naturalWidth, preview.naturalHeight));
+  canvas.width = Math.max(1, Math.round(preview.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(preview.naturalHeight * scale));
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(preview, 0, 0, canvas.width, canvas.height);
+  for (const quality of [.9, .8, .68, .55]) {
+    const data = canvas.toDataURL('image/jpeg', quality).split(',')[1];
+    if (data.length <= 850000) return { data, alt: byId('photo-alt').value.trim() };
+  }
+  throw new Error('Please choose a smaller picture. Your writing is still in the editor.');
+}
+
 function edit(entry) {
+  clearPhoto();
   selected = entry?.id;
+  byId('published-link').hidden = true;
+  editor.querySelectorAll('[name="series"]').forEach((input) => { input.checked = false; });
   byId('editor-heading').textContent = entry ? 'Edit saved writing' : 'New idea or draft';
   document.querySelectorAll('#entries button').forEach((button) => {
     if (button.dataset.entry === selected) button.setAttribute('aria-current', 'true');
@@ -57,15 +100,15 @@ async function loadEntries() {
 function submit(form, run) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const button = form.querySelector('button');
-    button.disabled = true;
+    const buttons = [...form.querySelectorAll('button[type="submit"], button:not([type])')];
+    buttons.forEach((button) => { button.disabled = true; });
     status.textContent = '';
     try {
-      await run();
+      await run(event.submitter);
     } catch (error) {
       status.textContent = error.message;
     } finally {
-      button.disabled = false;
+      buttons.forEach((button) => { button.disabled = false; });
     }
   });
 }
@@ -91,7 +134,16 @@ submit(login, async () => {
   byId('new-entry').focus();
 });
 
-submit(editor, async () => {
+submit(editor, async (submitter) => {
+  const publishing = submitter?.id === 'publish';
+  const categories = [...editor.querySelectorAll('[name="series"]:checked')].map((input) => input.value);
+  if (publishing) {
+    if (byId('kind').value !== 'draft' || !byId('body').value.trim() || !categories.length) {
+      throw new Error('Choose Draft, enter the story, and select at least one series.');
+    }
+    if (!window.confirm('Publish this draft publicly on Cell to Self?')) return;
+  }
+  const image = publishing ? await preparePhoto(photo.files[0]) : undefined;
   const target = selected ? `?id=eq.${encodeURIComponent(selected)}` : '';
   const [saved] = await request('/rest/v1/blog_workspace' + target, {
     method: selected ? 'PATCH' : 'POST',
@@ -107,6 +159,18 @@ submit(editor, async () => {
   byId('editor-heading').textContent = 'Edit saved writing';
   status.textContent = 'Saved privately.';
   await loadEntries();
+  if (!publishing) return;
+  const response = await fetch('/api/publish-blog', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: saved.id, categories, image }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Publishing failed. Your private draft is saved.');
+  const link = byId('published-link');
+  link.href = result.url;
+  link.hidden = false;
+  status.textContent = 'Submitted for publication. The story will be available after Vercel finishes deploying.';
 });
 
 byId('new-entry').addEventListener('click', () => {

@@ -1,10 +1,12 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { readPublishedPosts } from './published-posts.mjs';
 
 const importedData = JSON.parse(await readFile('content/wordpress.json', 'utf8'));
 const localPosts = JSON.parse(await readFile('content/local-posts.json', 'utf8'));
-const data = { ...importedData, posts: [...localPosts, ...importedData.posts] };
+const publishedPosts = await readPublishedPosts(importedData.categories);
+const data = { ...importedData, posts: [...publishedPosts, ...localPosts, ...importedData.posts] };
 const siteOrigin = 'https://www.celltoself.com';
 const canonicalUrlFor = (route) => `${siteOrigin}/${route ? `${route}/` : ''}`;
 const sitemapRoutes = new Set(['', 'sunrise']);
@@ -104,6 +106,7 @@ for (const slug of ['hey-thats-mine', 'sometimes-home-was-hayley', 'nothing-exci
     visitedRoutes.add(postRoute(post));
   }
 }
+readingOrder.push(...publishedPosts.slice().reverse());
 const readingOrderIndex = new Map(readingOrder.map((post, index) => [postRoute(post), index]));
 
 function cleanArticle(html, prefix = '../') {
@@ -248,7 +251,7 @@ for (let index = 0; index < data.posts.length; index += 1) {
   const body = `<article class="${storyClasses.join(' ')}"><header class="article-header"><a class="back-link" href="${prefix}stories/">Back to Stories</a><p class="story-meta"><a href="${prefix}category/${cat.slug}/">${esc(cat.name)}</a>${writtenTimeline(post)}</p><h1>${esc(post.title)}</h1>${post.featuredImage ? linkStoryImage(localMediaUrl(post.featuredImage, prefix), `<img class="article-featured" src="${localMediaUrl(post.featuredImage, prefix)}" alt="${esc(post.featuredImageAlt || decode(post.title))}">`) : ''}</header><div class="article-content">${writtenTimelineOverrides[post.slug] ? `<p class="story-timeline-intro">${writtenTimelineLabel(post)}</p>` : ''}${cleanArticle(post.content, prefix)}${reentryLink}</div><nav class="story-pagination" aria-label="Story navigation">${previous ? `<a href="${prefix}${postRoute(previous)}/"><span>Previous Story</span><strong>${esc(previous.title)}</strong></a>` : '<span></span>'}${next ? `<a href="${prefix}${postRoute(next)}/"><span>Next Story</span><strong>${esc(next.title)}</strong></a>` : '<span></span>'}</nav>${shareStory(post, route)}<aside class="article-response" aria-label="Respond to this story"><p>Have a thought about this story?</p><a class="button-link article-comment-button" href="${commentUrl}">Send Amy a quick comment</a><small>Your message goes privately to Amy.</small></aside><section class="article-subscribe"><p class="eyebrow">The story is still unfolding</p><h2>Stay connected.</h2><p>Email subscription is coming soon. Until then, explore the complete archive.</p><a class="button-link" href="${prefix}stories/">Explore All Stories</a></section></article>`;
   const socialImage = post.featuredImage
     ? `https://www.celltoself.com${localMediaUrl(post.featuredImage, '').replace(/\.(?:webp|png)$/i, '.jpg').replace(/^/, '/')}`
-    : undefined;
+    : `${siteOrigin}/assets/images/og-horizontal-logo.png`;
   await save(route, layout({ route, title: strip(post.title), description: strip(post.excerpt || post.content).slice(0, 155), active: 'stories', body, socialImage, socialImageAlt: post.featuredImageAlt || strip(post.title) }));
 }
 
