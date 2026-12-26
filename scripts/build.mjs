@@ -15,12 +15,103 @@ const sitemapRoutes = new Set(['', 'sunrise']);
 const canonicalRoute = route => route === 'category/dear-prison-pals' ? 'dear-prison-pals' : route;
 // Keep Amy’s original headlines on the page. Describe the topic in search and sharing previews.
 const storyPreviews = {
-  'im-not-ready-to-write-this': ['Writing about life after prison', 'Amy wrestles with how much to tell in her first post after prison and what might happen if she lets go of the habits that helped her survive.'],
-  'somehow-this-is-my-life-now': ['Work and transitional housing after prison', 'In a letter to friends still inside, Amy writes about a paycheck for 60 hours of work, getting a car and living in transitional housing after prison.'],
-  'taptopay': ['Two weeks out of prison', 'Two weeks after release, Amy writes to her friends in prison about a debit card at Subway, probation and living in transitional housing.'],
-  'but-wait-theres-more': ['Staying clean after prison', 'In a letter to friends still inside, Amy writes about staying clean, handling an unexpected call to her probation officer and sharing good news.'],
-  'the-stuff-in-the-shower': ['Freedom in a halfway house', 'After prison, leaving toiletries in a shared bathroom changes what it means to feel at home. Amy tells the story of that small moment.'],
-  'this-was-definitely-not-the-plan': ['Losing my halfway house', 'Amy writes to friends in prison about getting kicked out of her halfway house and finding somewhere to stay while she keeps working on recovery.'],
+  'im-not-ready-to-write-this': {
+    title: 'I&#8217;m Not Ready to Write This | Writing about life after prison',
+    description: 'Amy wrestles with how much to tell in her first post after prison and what might happen if she lets go of the habits that helped her survive.',
+  },
+  'the-stuff-in-the-shower': {
+    title: 'The Stuff in the Shower | Freedom in a halfway house',
+    description: 'After prison, leaving toiletries in a shared bathroom changes what it means to feel at home. Amy tells the story of that small moment.',
+  },
+  'this-was-definitely-not-the-plan': {
+    title: 'This Was Definitely Not the Plan | Losing my halfway house',
+    description: 'Amy writes to friends in prison about getting kicked out of her halfway house and finding somewhere to stay while she keeps working on recovery.',
+  },
+  'one-month-out-and-apparently-employable': {
+    title: 'Finding work one month after prison',
+    description: 'One month out of prison, Amy gets a restaurant job offer and another in construction. Then she has to check “yes” for a felony on the hiring paperwork.',
+    related: ['what-graduating-from-persevere-means-to-me', 'praying-they-see-me-before-they-see-google'],
+  },
+  'what-graduating-from-persevere-means-to-me': {
+    title: 'Three job offers after prison with Persevere’s help',
+    description: 'After losing her first job out of prison, Amy calls Persevere. She gets three job offers in three days and chooses a job on a construction project.',
+    related: ['one-month-out-and-apparently-employable', 'the-future-i-was-afraid-to-invest-in'],
+  },
+  'praying-they-see-me-before-they-see-google': {
+    title: 'When coworkers Google my name after prison',
+    description: 'Amy likes her job and her coworkers trust her. What happens if they search her name and read a headline about her past before they hear her side?',
+    related: ['me-according-to-google', 'one-month-out-and-apparently-employable'],
+  },
+  'me-according-to-google': {
+    title: 'When my employer learned about my felony',
+    description: 'Nobody asked about a felony in the interview. Then someone sent Amy’s story to her boss and HR. She writes about what happened at work afterward.',
+    related: ['praying-they-see-me-before-they-see-google', 'what-graduating-from-persevere-means-to-me'],
+  },
+  'somehow-this-is-my-life-now': {
+    title: 'My first 60-hour paycheck after prison',
+    description: 'Amy’s first 60-hour paycheck puts a used car within reach. She writes about rides to work and becoming treasurer of her recovery house.',
+    related: ['one-month-out-and-apparently-employable', 'the-keys-were-the-prize-for-the-prep'],
+  },
+  'taptopay': {
+    title: 'Getting to my first probation appointment after prison',
+    description: 'Two weeks after prison, Amy writes about a ride to probation that fell through, meeting her officer and figuring out how to use a debit card again.',
+    related: ['what-the-hell-did-i-walk-into', 'nothing-exciting-to-report'],
+  },
+  'what-the-hell-did-i-walk-into': {
+    title: 'A night out and the fear of violating probation',
+    description: 'An awkward evening takes a turn when Amy realizes what a call to the police could mean for her probation. Even a ride to an appointment feels complicated.',
+    related: ['taptopay', 'but-wait-theres-more'],
+  },
+  'but-wait-theres-more': {
+    title: 'A call to my probation officer and a job offer',
+    description: 'Amy writes to friends in prison about a call to her probation officer, a coding boot camp interview and a job offer that would take her on the road.',
+    related: ['what-the-hell-did-i-walk-into', 'nothing-exciting-to-report'],
+  },
+  'look-what-god-did': {
+    title: 'Taking a traveling job while on probation',
+    description: 'Amy chooses between coding boot camp and a full-time job on the road. Her probation officer approves travel for work, with a pass to renew every 30 days.',
+    related: ['nothing-exciting-to-report', 'what-graduating-from-persevere-means-to-me'],
+  },
+  'nothing-exciting-to-report': {
+    title: 'Applying to transfer probation to another state',
+    description: 'Amy signs the paperwork to transfer her probation out of state. Three people at work write letters in support while she waits to hear from her son.',
+    related: ['look-what-god-did', 'a-little-busy-a-lot-blessed'],
+  },
+  'the-keys-were-the-prize-for-the-prep': {
+    title: 'Giving my son my car after prison',
+    description: 'Amy signs her car over to her son, and her sister picks it up. The sisters are close again, and Amy keeps praying about her relationship with her kids.',
+    related: ['rainbows-butterflies-reality', 'a-little-busy-a-lot-blessed'],
+  },
+  'rainbows-butterflies-reality': {
+    title: 'A Mother’s Day message from my son after prison',
+    description: 'Amy and her sister are growing close again. On Mother’s Day, a message from her son reaches her through her sister while she waits for him to be ready to talk.',
+    related: ['the-keys-were-the-prize-for-the-prep', 'a-little-busy-a-lot-blessed'],
+  },
+  'look-at-god-yall': {
+    title: 'Talking to my oldest every day after prison',
+    description: 'As Amy packs for Arkansas, she writes about talking to her oldest every day, helping her son fix his car and wishing her kids could see her new apartment.',
+    related: ['rainbows-butterflies-reality', 'one-year-home-an-update-to-persevere'],
+  },
+  'a-little-busy-a-lot-blessed': {
+    title: 'Texting my son again after prison',
+    description: 'Amy and her oldest son are texting again. In a short letter to friends in prison, she shares what he said about the possibility of a phone call or a visit.',
+    related: ['rainbows-butterflies-reality', 'look-at-me'],
+  },
+  'one-year-home-an-update-to-persevere': {
+    title: 'One year after prison: work and family',
+    description: 'A year after release, Amy writes to Persevere about building software, relaunching a business with her sister and hearing from both of her oldest kids.',
+    related: ['look-at-god-yall', 'what-graduating-from-persevere-means-to-me'],
+  },
+  'the-future-i-was-afraid-to-invest-in': {
+    title: 'Choosing coding classes in prison over work release',
+    description: 'Amy looks back on choosing Persevere over a chance to save money before release, building software at work and slowly reconnecting with her children.',
+    related: ['what-graduating-from-persevere-means-to-me', 'a-little-busy-a-lot-blessed'],
+  },
+  'look-at-me': {
+    title: 'Christmas with my children back in my life',
+    description: 'Amy can buy Christmas gifts for her kids without worrying about the bills. She also has news for friends in prison about where to see her interview.',
+    related: ['a-little-busy-a-lot-blessed', 'one-year-home-an-update-to-persevere'],
+  },
 };
 const reentryNotes = {
   'dear-prison-pals-im-building-something-new': 'Explore the planning tool and resource directory for women coming home from prison.',
@@ -273,10 +364,24 @@ const housingStories = new Set([
   'this-was-definitely-not-the-plan', 'the-stuff-in-the-shower', 'nothing-exciting-to-report',
   'one-year-home-an-update-to-persevere', 'dear-prison-pals-im-building-something-new',
 ]);
-function guideStory(slug) {
+function storyBySlug(slug) {
   const post = data.posts.find(item => item.slug === slug);
-  if (!post) throw new Error('Missing housing story: ' + slug);
-  return '../' + postRoute(post) + '/';
+  if (!post) throw new Error('Missing linked story: ' + slug);
+  return post;
+}
+
+function relatedStories(post, prefix) {
+  const related = storyPreviews[post.slug]?.related;
+  if (!related) return '';
+  const links = related.map(slug => {
+    const target = storyBySlug(slug);
+    return `<li><a href="${prefix}${postRoute(target)}/">${esc(storyPreviews[slug]?.title || strip(target.title))}</a></li>`;
+  });
+  return `<nav class="article-content" aria-label="Related stories"><h3>Related stories</h3><ul>${links.join('')}</ul></nav>`;
+}
+
+function guideStory(slug) {
+  return '../' + postRoute(storyBySlug(slug)) + '/';
 }
 const guide = (await readFile('content/florida-housing.html', 'utf8'))
   .replace('{{shower}}', guideStory('the-stuff-in-the-shower'))
@@ -316,13 +421,13 @@ for (let index = 0; index < data.posts.length; index += 1) {
     ? `<p>${esc(reentryNote)} <a href="${prefix}sunrise/">Explore Cell to Sunrise reentry resources</a>.</p>`
     : '';
   const commentUrl = `${prefix}stay-connected/?post=${encodeURIComponent(strip(post.title))}#contact-form`;
-  const body = `<article class="${storyClasses.join(' ')}"><header class="article-header"><a class="back-link" href="${prefix}stories/">Back to Stories</a><p class="story-meta"><a href="${prefix}${canonicalRoute(`category/${cat.slug}`)}/">${esc(cat.name)}</a>${writtenTimeline(post)}</p><h1>${esc(post.title)}</h1>${post.featuredImage && !post.hideFeaturedImage ? linkStoryImage(localMediaUrl(post.featuredImage, prefix), `<img class="article-featured" src="${localMediaUrl(post.featuredImage, prefix)}" alt="${esc(post.featuredImageAlt || decode(post.title))}">`) : ''}</header><div class="article-content">${writtenTimelineOverrides[post.slug] ? `<p class="story-timeline-intro">${writtenTimelineLabel(post)}</p>` : ''}${cleanArticle(post.content, prefix)}${reentryLink}${housingStories.has(post.slug) ? guideLink(prefix) : ''}</div><nav class="story-pagination" aria-label="Story navigation">${previous ? `<a href="${prefix}${postRoute(previous)}/"><span>Previous Story</span><strong>${esc(previous.title)}</strong></a>` : '<span></span>'}${next ? `<a href="${prefix}${postRoute(next)}/"><span>Next Story</span><strong>${esc(next.title)}</strong></a>` : '<span></span>'}</nav>${shareStory(post, route)}<aside class="article-response" aria-label="Respond to this story"><p>Have a thought about this story?</p><a class="button-link article-comment-button" href="${commentUrl}">Send Amy a quick comment</a><a class="button-link article-updates-button" href="${prefix}stay-connected/?subscribe=1#contact-form">Request email updates</a><small>Your comment goes privately to Amy.</small></aside><section class="article-subscribe"><p class="eyebrow">The story is still unfolding</p><h2>Stay connected.</h2><p>Ask Amy for email updates above, or catch up on past stories.</p><a class="button-link" href="${prefix}stories/">Explore All Stories</a></section></article>`;
+  const body = `<article class="${storyClasses.join(' ')}"><header class="article-header"><a class="back-link" href="${prefix}stories/">Back to Stories</a><p class="story-meta"><a href="${prefix}${canonicalRoute(`category/${cat.slug}`)}/">${esc(cat.name)}</a>${writtenTimeline(post)}</p><h1>${esc(post.title)}</h1>${post.featuredImage && !post.hideFeaturedImage ? linkStoryImage(localMediaUrl(post.featuredImage, prefix), `<img class="article-featured" src="${localMediaUrl(post.featuredImage, prefix)}" alt="${esc(post.featuredImageAlt || decode(post.title))}">`) : ''}</header><div class="article-content">${writtenTimelineOverrides[post.slug] ? `<p class="story-timeline-intro">${writtenTimelineLabel(post)}</p>` : ''}${cleanArticle(post.content, prefix)}${reentryLink}${housingStories.has(post.slug) ? guideLink(prefix) : ''}</div>${relatedStories(post, prefix)}<nav class="story-pagination" aria-label="Story navigation">${previous ? `<a href="${prefix}${postRoute(previous)}/"><span>Previous Story</span><strong>${esc(previous.title)}</strong></a>` : '<span></span>'}${next ? `<a href="${prefix}${postRoute(next)}/"><span>Next Story</span><strong>${esc(next.title)}</strong></a>` : '<span></span>'}</nav>${shareStory(post, route)}<aside class="article-response" aria-label="Respond to this story"><p>Have a thought about this story?</p><a class="button-link article-comment-button" href="${commentUrl}">Send Amy a quick comment</a><a class="button-link article-updates-button" href="${prefix}stay-connected/?subscribe=1#contact-form">Request email updates</a><small>Your comment goes privately to Amy.</small></aside><section class="article-subscribe"><p class="eyebrow">The story is still unfolding</p><h2>Stay connected.</h2><p>Ask Amy for email updates above, or catch up on past stories.</p><a class="button-link" href="${prefix}stories/">Explore All Stories</a></section></article>`;
   const socialImage = post.featuredImage
     ? `https://www.celltoself.com${localMediaUrl(post.featuredImage, '').replace(/\.(?:webp|png)$/i, '.jpg').replace(/^/, '/')}`
     : `${siteOrigin}/assets/images/og-horizontal-logo.png`;
   const preview = storyPreviews[post.slug];
-  const title = strip(post.title) + (preview ? ' | ' + preview[0] : '');
-  const description = preview?.[1] || strip(post.excerpt || post.content).slice(0, 155);
+  const title = preview?.title || strip(post.title);
+  const description = preview?.description || strip(post.excerpt || post.content).slice(0, 155);
   await save(route, layout({ route, title, description, active: 'stories', body, socialImage, socialImageAlt: post.featuredImageAlt || strip(post.title) }));
 }
 
