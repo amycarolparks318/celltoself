@@ -474,10 +474,48 @@ section[role=tabpanel]{scroll-margin-top:70px}
 .oxford summary{cursor:pointer;padding:14px;color:var(--accent);font-weight:700}
 .oxford summary:focus-visible{outline:3px solid var(--accent);outline-offset:-4px}
 .oxford summary span{display:block;margin-top:4px;font-size:.94rem;font-weight:400;color:var(--ink)}
-.oxford>summary{background:var(--accent-soft);border-radius:inherit;font-size:1.15rem}
+.oxford>summary{display:grid;gap:12px;padding:16px;list-style:none;border-radius:inherit;border-left:5px solid var(--accent);background:linear-gradient(120deg,var(--surface),var(--accent-soft))}
+.oxford>summary::-webkit-details-marker{display:none}
+.oxford>summary strong{font:700 1.4rem/1.2 var(--f-display);color:var(--ink)}
+.oxford>summary span{margin:0;line-height:1.4}
+.oxford>summary .btn{width:fit-content;font-weight:700;color:var(--accent-ink)}
+.oxford[open] .expand-label,.oxford:not([open]) .collapse-label{display:none}
+.oxford>summary .oxford-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.oxford-facts>span{border:1px solid var(--line);background:var(--surface);padding:10px 12px;border-radius:9px}
+.oxford-facts small{display:block;color:var(--muted);margin-bottom:3px}
+.oxford>summary .btn{font-size:1rem;min-height:44px}
+@media(min-width:850px){.oxford>summary{padding:22px;gap:18px}.oxford-facts>span{padding:14px}}
 .oxford details{border-top:1px solid var(--line)}
 .oxford .card{border:0;padding-top:0}
 .oxford p{padding:0 14px;margin:10px 0;color:var(--muted)}
+[hidden]{display:none!important}
+.saved-place .visit-info{border-left:4px solid var(--accent);background:var(--surface)}
+#textPanel .btnrow>*{flex:1 1 auto;text-align:center;text-decoration:none}
+#textPanel .field{min-width:0}
+#openTexts{text-decoration:none}
+#openTexts:not([href]){opacity:.6}
+
+.plan-filters .chips{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.plan-filters .linkbtn{padding:8px 0}
+.plan-filters .chips .chip{min-height:40px}
+.saved-place{min-width:0}
+.saved-place .visit-info{margin-top:7px}
+.plan-filters .chips:empty{display:none}
+.plan-filters .chip{overflow-wrap:anywhere;min-height:40px}
+
+
+.plan-filters{margin:12px 0;display:grid;gap:8px}
+.plan-filters .btn{justify-self:start}
+.plan-filters p,.visit-info p{margin:0}
+.plan-filters .chips{flex-wrap:wrap}
+.family-filter{grid-column:1/-1}
+.family-filter .toggle{align-items:center;min-height:44px;font-weight:700}
+.family-filter small{display:block;font-size:.86rem;color:var(--muted);line-height:1.35}
+.visit-info{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:6px;overflow-wrap:anywhere}
+.listbar .btn{flex:1 1 auto;min-height:44px;text-align:center;text-decoration:none}
+#textPreview{width:100%;max-width:100%;min-height:11rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;line-height:1.4;padding:10px}
+#textChoice{width:100%;min-width:0}
+@media print{#printView .pv{overflow-wrap:anywhere}}
 .eligibility{margin:0;color:var(--ink);line-height:1.4}
 @media(max-width:560px){.plan-entry{gap:10px;padding:13px}.plan-entry button{width:100%}}
 </style>
@@ -515,6 +553,7 @@ section[role=tabpanel]{scroll-margin-top:70px}
       <p>About 5 minutes · No sign-in needed. Get your own checklist and housing matches.</p>
     </div>
     <button type="button" class="guided-primary" id="planCta">Start questionnaire →</button>
+    <button type="button" class="linkbtn" id="homeMatches" hidden>Find places with my answers →</button>
   </section>
   <section class="guided-start" aria-labelledby="guidedTitle">
     <h2 id="guidedTitle">What do you need today?</h2>
@@ -582,6 +621,10 @@ section[role=tabpanel]{scroll-margin-top:70px}
       </div>
       <button type="button" class="linkbtn rail-toggle" id="railToggle" aria-expanded="false">More filters</button>
       <label class="toggle women-filter"><input type="checkbox" id="fWomen"> Takes women</label>
+      <div id="familyFilter" class="family-filter" hidden>
+        <label class="toggle"><input type="checkbox" id="fKids" aria-describedby="familyHint"> Can I bring my children?</label>
+        <small id="familyHint">Only housing where children can stay with a parent. Call about ages and space.</small>
+      </div>
       <div class="field more-f" id="typeField">
         <span class="lbl">Type of help</span>
         <div class="chips" id="types"></div>
@@ -605,6 +648,7 @@ section[role=tabpanel]{scroll-margin-top:70px}
       <button class="reset more-f" id="reset" type="button">Clear filters</button>
     </aside>
     <div style="min-width:0">
+      <div class="plan-filters" id="planFilters" hidden></div>
       <div class="results-head">
         <strong id="resCount" role="status"></strong>
         <details class="legend"><summary>How we check listings</summary>
@@ -658,12 +702,24 @@ section[role=tabpanel]{scroll-margin-top:70px}
 <section id="panel-saved" role="tabpanel" hidden>
   <div class="intro">
     <h2>My list</h2>
-    <p>Places you saved. Tap “Save” on any listing to add it here. Your list stays on this device.</p>
+    <p>Save a place to keep it on this device. Check the phone, address and intake instructions before you go.</p>
   </div>
   <div class="listbar" id="listBar" hidden>
     <button class="btn" type="button" id="copyList">Copy my list</button>
     <button class="btn ghost" type="button" id="printList">Print my list</button>
+    <button class="btn" type="button" id="textList">Text my list</button>
     <button class="btn ghost" type="button" id="shareList" hidden>Share</button>
+  </div>
+  <div id="textPanel" hidden style="max-width:820px;margin-bottom:18px">
+    <div class="visit-info">
+      <label class="field" for="textChoice">What to text<select id="textChoice"></select></label>
+      <label for="textPreview"><b>Review your message</b></label>
+      <textarea id="textPreview" aria-describedby="textHint"></textarea>
+      <small id="textHint">Only the places you choose are included. You can edit the text before opening Messages. Long lists may need separate texts.</small>
+      <div class="btnrow"><a class="btn" id="openTexts">Open Messages</a>
+        <button class="btn ghost" type="button" id="copyMessage">Copy message</button>
+        <button type="button" class="linkbtn" id="closeTexts">Close</button></div>
+    </div>
   </div>
   <div class="list" id="savedList" style="max-width:820px"></div>
 </section>
@@ -955,11 +1011,44 @@ function decide(r){
   const avail = ['a','Call for availability'];
   return { housing: r.tags.some(x => HOUSING_TAGS.includes(x)) || !!r.rtype, women, inside, cost, avail, heard };
 }
+// Only list programs that describe a parent and child staying together.
+const familyHousing = new Map([
+  [35, 'Family housing. Ask about placement for your household.'],
+  [37, 'Lifeline can house mothers with children. Boys must be 12 or younger.'],
+  [39, 'Fort Myers women’s and children’s shelter. Call for family intake.'],
+  [40, 'Family shelter. Ask about age limits and family space.'],
+  [41, 'Confidential shelter for survivors and their children. Call an advocate first.'],
+  [42, 'Family housing by program. Ask for a family referral.'],
+  [43, 'Family shelter. Children must be accompanied by an adult.'],
+  [109, 'Family shelter requires children under 18. Call about the waitlist.'],
+  [110, 'Lacey House serves women with children. Ask for that program.'],
+  [308, 'Select the women with children option on the shelter application.'],
+  [447, 'Families with children can request a shelter assessment.'],
+  [450, 'Shelter for domestic abuse survivors with children. Call for screening.'],
+  [489, 'Confidential shelter for domestic abuse survivors with children.'],
+  [559, 'Single mothers with minor children. Employment rules apply.'],
+  [560, 'Single or two-parent families with minor children. Employment rules apply.'],
+  [616, 'Women with children can check in for shelter. Call before traveling.'],
+  [620, 'Recovery housing for mothers with children. Ask about house rules.'],
+  [637, 'Domestic violence shelter for survivors and children. Call for screening.'],
+  [675, 'Shelter for single parents and families. Ask about intake.'],
+  [813, 'Ask for the Hollywood program for women with children.'],
+  [876, 'Limited room for children. Submit the online intake form first.'],
+  [982, 'Emergency shelter for women and children experiencing domestic violence.']
+]);
+const isOxford = r => r.name.startsWith('Oxford House —');
+const oxfordAddress = r => r.about.match(/ at (.+?, [^,]+, FL \d{5})/)?.[1] || '';
+
+
 DATA.forEach(r => {
   const all = [r.confirmed, r.about].join(' ');
   const m = all.match(/\$[\d,]+(?:[–-]\$?[\d,]+)?(?:\s*(?:\/|per\s|a\s)?\s*(?:week|wk|month|mo))?(?:\s+(?:entrance|entry|upfront|admin|first week|nonrefundable))?/gi) || [];
   r.prices = [...new Set(m.map(s => s.trim()))].slice(0,4);
   r.text = [r.name, r.area, r.focus, r.people, r.about, r.confirmed, r.registry_note, r.tags.join(' ')].join(' ').toLowerCase();
+  r.family = familyHousing.get(r.id) || '';
+  if (isOxford(r) && oxfordAddress(r) && r.people.includes('mothers with children')){
+    r.family = 'This house lists mothers with children. Ask about ages, space and voting rules.';
+  }
   r.women = r.serves === 'Women' || r.serves === 'Men & women' || r.serves === 'Takes women';
   r.decide = decide(r);
   /* replied with real details (confirmed) ranks above a reply with no details yet */
@@ -1007,12 +1096,16 @@ function inSection(r, sec){
   if (sec.reg) return !!r.rtype;
   return !r.regOnly && r.tags.some(t => sec.types.includes(t));
 }
-const DEFAULTS = {section:'all', q:'', county:'', types:[], rtypes:[], policy:['accepts','listed','unknown'], women:false, inside:false, reg:false, cost:false, solid:false};
+const FIT = { step: 0, a: store.get('fit2', {}), view: 'plan' };
+const DEFAULTS = {section:'all', q:'', county:'', types:[], rtypes:[], policy:['accepts','listed','unknown'], women:false, kids:false, planAreas:[], inside:false, reg:false, cost:false, solid:false};
 const state = Object.assign({}, DEFAULTS, store.get('filters2', {}));
 if (!SECTIONS.some(x => x.id === state.section)) state.section = 'housing';
+if (!Array.isArray(state.planAreas)) state.planAreas = [];
+state.planAreas = state.planAreas.filter(c => FL_COUNTIES.has(c));
+const selectedCounties = () => state.planAreas.length ? state.planAreas : [state.county];
 const coversCounty = (r, c) => !c || r.counties.includes(c) || (c === 'Statewide' ? r.counties.some(x => STATEWIDE.has(x)) : r.counties.some(x => STATEWIDE.has(x) || (REGION_OF[x]||[]).includes(c)));
 const isLocal = (r, c) => !!c && (r.counties.includes(c) || r.counties.some(x => (REGION_OF[x]||[]).includes(c)));
-const inCounty = r => coversCounty(r, state.county);
+const inCounty = r => selectedCounties().some(c => coversCounty(r, c));
 
 function drawTypeChips(){
   const sec = SEC(state.section);
@@ -1029,7 +1122,13 @@ function drawSecNav(){
 }
 function syncControls(){
   const sec = SEC(state.section), reg = !!sec.reg;
-  $('#q').value = state.q; $('#county').value = state.county; $('#homeCounty').value = state.county;
+  $('#q').value = state.q;
+  $('#county option[value="plan"]')?.remove();
+  if (state.planAreas.length) $('#county').add(new Option('Counties (' + state.planAreas.length + ')','plan'), 1);
+  $('#county').value = state.planAreas.length ? 'plan' : state.county;
+  $('#homeCounty').value = state.county;
+  $('#familyFilter').hidden = !['housing','all','reg','safety'].includes(state.section);
+  $('#fKids').checked = state.kids;
   $('#fWomen').checked = state.women; $('#fInside').checked = state.inside; $('#fReg').checked = state.reg; $('#fCost').checked = state.cost; $('#fSolid').checked = state.solid;
   const pg = PROG_OF(sec.id);
   $('#secTitle').textContent = sec.label; $('#secDesc').textContent = (pg ? pg.name + ' · ' : '') + sec.desc;
@@ -1038,9 +1137,9 @@ function syncControls(){
   document.querySelectorAll('#policy .chip').forEach(c => c.setAttribute('aria-pressed', state.policy.includes(c.dataset.p)));
   drawSecNav(); drawTypeChips();
 }
-function openSection(id){
+function openSection(id, filters = {}){
   $('.rail').classList.remove('open');
-  Object.assign(state, DEFAULTS, {section:id, county:state.county});
+  Object.assign(state, DEFAULTS, {section:id, county:state.county, planAreas:state.planAreas}, filters);
   syncControls();
   changed();
   showTab('find');
@@ -1053,6 +1152,7 @@ $('#policy').addEventListener('click', e => {
   c.setAttribute('aria-pressed', state.policy.includes(p)); changed();
 });
 function changed(){
+  // Multiple counties come from the private questionnaire and stay out of shared URLs.
   store.set('filters2', state);
   shown = PAGE;
   renderList();
@@ -1060,20 +1160,23 @@ function changed(){
 }
 $('#q').addEventListener('input', e => { state.q = e.target.value; changed(); });
 $('#county').addEventListener('change', e => {
+  state.planAreas = [];
   state.county = e.target.value;
-  $('#homeCounty').value = state.county;
+  if (state.county === 'plan'){ state.county = ''; state.planAreas = planCounties(); }
+  syncControls();
   drawTypeChips();
   changed();
   updateRoute('find', true);
 });
 $('#homeCounty').addEventListener('change', e => {
+  state.planAreas = [];
   state.county = e.target.value;
   syncControls();
   changed();
   renderHome();
   updateRoute('home', true);
 });
-[['#fWomen','women'],['#fInside','inside'],['#fReg','reg'],['#fCost','cost'],['#fSolid','solid']].forEach(([s,k]) => $(s).addEventListener('change', e => { state[k] = e.target.checked; changed(); }));
+[['#fKids','kids'],['#fWomen','women'],['#fInside','inside'],['#fReg','reg'],['#fCost','cost'],['#fSolid','solid']].forEach(([s,k]) => $(s).addEventListener('change', e => { state[k] = e.target.checked; changed(); }));
 $('#types').addEventListener('click', e => {
   const c = e.target.closest('.chip'); if (!c) return;
   const key = SEC(state.section).reg ? 'rtypes' : 'types', t = c.dataset.t;
@@ -1089,10 +1192,12 @@ const hRank = r => r.tags.includes('Reentry housing') || r.tags.includes('Recove
 $('#localHelp').addEventListener('click', e => {
   const button = e.target.closest('[data-scope]');
   if (!button) return;
+  state.planAreas = [];
   state.county = button.dataset.scope;
   openSection(state.section);
 });
 const RANK = {confirmed:0, published:1, lead:2}, PRANK = {accepts:0, listed:1, unknown:2, excludes:3};
+const localMatch = r => selectedCounties().some(c => isLocal(r,c));
 function filtered(){
   const sec = SEC(state.section), reg = !!sec.reg;
   const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -1101,17 +1206,20 @@ function filtered(){
     (reg ? (!state.rtypes.length || state.rtypes.includes(r.rtype)) : (!state.types.length || r.tags.some(t => state.types.includes(t)))) &&
     (!reg || state.policy.includes(r.registry)) &&
     (!state.women || r.women) &&
+    (!state.kids || !!r.family) &&
     (!state.inside || r.decide.inside[0] === 'y') &&
     (state.section !== 'housing' || !state.reg || r.registry === 'accepts' || r.registry === 'listed') &&
     (!state.cost || r.prices.length) &&
     (!state.solid || r.verify !== 'lead') &&
     words.every(w => r.text.includes(w))
-  ).sort((a,b) => (isLocal(b, state.county) - isLocal(a, state.county)) || (Number(b.verify === 'lead') - Number(a.verify === 'lead')) || (b.replied - a.replied) || (Number(!!b.checked) - Number(!!a.checked)) || (state.section === 'housing' ? hRank(a) - hRank(b) : 0) || (reg ? PRANK[a.registry]-PRANK[b.registry] : 0) || RANK[a.verify]-RANK[b.verify] || (b.women - a.women) || a.name.localeCompare(b.name));
+  ).sort((a,b) => (localMatch(b) - localMatch(a)) || (Number(b.verify === 'lead') - Number(a.verify === 'lead')) || (b.replied - a.replied) || (Number(!!b.checked) - Number(!!a.checked)) || (state.section === 'housing' ? hRank(a) - hRank(b) : 0) || (reg ? PRANK[a.registry]-PRANK[b.registry] : 0) || RANK[a.verify]-RANK[b.verify] || (b.women - a.women) || a.name.localeCompare(b.name));
 }
 
 /* ---------- home ---------- */
+
 function renderHome(){
-  $('#planCta').textContent = visibleQs().every(answered) && FIT.a.path
+  $('#homeMatches').hidden = !planReady();
+  $('#planCta').textContent = planReady()
     ? 'View my plan →' : Object.keys(FIT.a).length ? 'Continue questionnaire →' : 'Start questionnaire →';
   updateFindCta();
   document.querySelectorAll('[data-route]').forEach(a => a.href = routeHash(a.dataset.route, state.county));
@@ -1187,6 +1295,7 @@ function card(r){
     <div class="card-acts">${firstPhone(r) ? `<a class="btn" href="${telHref(firstPhone(r))}">Call</a>` : ''}<button type="button" class="btn ghost" data-share-place="${r.id}">Share</button>${r.decide.housing ? '<button class="btn ghost" type="button" data-ask>What to ask</button>' : ''}</div>
     <div class="pills">${rp}${v}${who}${reg}${types}</div>
     ${decideGrid(r)}
+    ${r.family ? `<p class="eligibility"><b>Children can stay</b> · ${esc(r.family)}</p>` : ''}
     ${r.verify === 'confirmed' && r.confirmed && r.decide.housing ? `<p class="told"><b>What the program told us:</b> ${esc(r.confirmed.length > 260 ? r.confirmed.slice(0, 257).replace(/\s+\S*$/,'').replace(/[.,;:\s]+$/,'') + '…' : r.confirmed)}</p>` : ''}
     ${r.sources.length && r.serves === 'Takes women' && r.people ? `<p class="eligibility"><b>Who they serve</b> · ${esc(r.people)}</p>` : ''}
     <p class="summary">${esc(shortAbout(r))}</p>
@@ -1215,8 +1324,8 @@ const PAGE = 25; let shown = PAGE;
 function reportUrl(r){
   return '../stay-connected/?listing=' + r.id + '&amp;place=' + encodeURIComponent(r.name) + '#contact-form';
 }
-const isOxford = r => r.name.startsWith('Oxford House —');
-const oxfordAddress = r => r.about.match(/ at (.+?, [^,]+, FL \d{5})/)?.[1] || '';
+
+
 
 function oxfordGroup(matches){
   const houses = [], guides = [];
@@ -1227,11 +1336,22 @@ function oxfordGroup(matches){
   }
   houses.sort((a,b) => a.r.area.localeCompare(b.r.area) || a.address.localeCompare(b.address, 'en', {numeric:true}));
   const locations = houses.map(({r,address}) => `<details data-house="${r.id}">
-    <summary>${esc(address)}<span>${esc(r.name)} · ${esc(r.people)}</span></summary>
+    <summary>${esc(address)}<span>${esc(r.name)} · ${r.family ? 'Mothers with children' : 'Women in recovery'}</span></summary>
     </details>`).join('');
   return `<details class="oxford">
-    <summary>Oxford House<span>${houses.length ? 'Choose from ' + houses.length + ' matching ' + (houses.length === 1 ? 'address' : 'addresses') : 'Search Florida houses'} · Recovery housing for women</span></summary>
-    <p>${houses.length ? 'Tap an address for contact details. Call to check openings and house rules.' : 'Open the Florida directory to check for vacancies.'}</p>
+    <summary><strong>Oxford House</strong>
+      <span>${houses.length ? houses.length + (houses.length === 1 ? ' matching address' : ' matching addresses') : 'Florida directory'} · Recovery housing for women</span>
+      <span class="oxford-facts">
+        <span><small>Children</small><b>${!houses.length ? 'Varies by house' : houses.every(({r}) => r.family) ? 'All matches list family housing' : houses.some(({r}) => r.family) ? 'Some houses' : 'Ask the house'}</b></span>
+        <span><small>Cost</small><b>Shared rent and bills</b></span>
+        <span><small>Intake</small><b>House interview</b></span>
+        <span><small>Open beds</small><b>Call to check</b></span>
+      </span>
+      <span>Residents run each house together and vote on new members. Choose an address to see the phone number, save a house or share it.</span>
+      <span class="btn expand-label">${houses.length ? 'Choose a house' : 'Find a house'} ↓</span>
+      <span class="btn collapse-label">Hide locations ↑</span>
+    </summary>
+    <p>${houses.length ? 'Tap an address for house details. Ask about fees and house rules before traveling.' : 'Open the Florida directory to check vacancies.'}</p>
     ${locations}
     ${guides.map(r => `<details><summary>${esc(r.name)}</summary>${card(r)}</details>`).join('')}
   </details>`;
@@ -1255,45 +1375,95 @@ function directoryResults(rows){
 }
 
 function renderList(){
+  renderPlanFilters();
   const rows = filtered();
-  const local = state.county === 'Statewide' ? 0 : rows.filter(r => isLocal(r, state.county)).length;
+  const local = rows.filter(localMatch).length;
   const help = $('#localHelp');
-  help.hidden = state.county === 'Statewide' ? rows.length > 0 : (state.county ? local >= 3 : rows.length >= 3);
-  const area = FL_COUNTIES.has(state.county) ? state.county + ' County' : 'your area';
+  help.hidden = state.county === 'Statewide' ? rows.length > 0 : (state.county || state.planAreas.length ? local >= 3 : rows.length >= 3);
+  const area = state.planAreas.length ? 'your selected counties' : FL_COUNTIES.has(state.county) ? state.county + ' County' : 'your area';
   const hasStatewide = !help.hidden && DATA.some(r => inSection(r, SEC(state.section)) && coversCounty(r, 'Statewide'));
   const need = state.section === 'clothing' ? 'a clothing closet with your size and shoes' : SEC(state.section).label.toLowerCase();
   const broader = state.county && state.county !== 'Statewide' && hasStatewide
     ? '<button class="btn ghost" type="button" data-scope="Statewide">Statewide options</button>'
-    : state.county ? '<button class="btn ghost" type="button" data-scope="">See all counties</button>' : '';
+    : state.county || state.planAreas.length ? '<button class="btn ghost" type="button" data-scope="">See all counties</button>' : '';
   help.innerHTML = help.hidden ? '' : `<p>${local ? 'Few local matches.' : 'Need more options?'} Ask 211 about ${esc(need)} in ${esc(area)}.</p>
     <div class="btnrow"><a href="tel:211" class="btn">Call 211</a>${broader}</div>`;
-  $('#resCount').textContent = state.county && state.county !== 'Statewide'
+  $('#resCount').textContent = (state.county || state.planAreas.length) && state.county !== 'Statewide'
     ? `${local} local or regional · ${rows.length - local} statewide`
     : `${rows.length} ${state.county ? 'statewide ' : ''}${rows.length === 1 ? 'place' : 'places'}`;
   if (!rows.length){
-    $('#list').innerHTML = `<div class="empty"><strong>No listings match these filters.</strong><span>${state.inside ? 'Very few places say online that they take applications from inside. Turn off “Says you can apply from inside” and ask each place when you call. ' : ''}Choose another county or clear any extra filters.</span><button class="reset" type="button" onclick="document.getElementById('reset').click()">Clear filters</button></div>`;
+    $('#list').innerHTML = `<div class="empty"><strong>No listings match these filters.</strong><span>${state.kids ? 'Try another county or remove the housing type filter. You can also uncheck the child filter to ask programs directly. ' : ''}${state.inside ? 'Very few places say online that they take applications from inside. Turn off “Says you can apply from inside” and ask each place when you call. ' : ''}${state.kids ? '' : 'Choose another county or clear any extra filters.'}</span><button class="reset" type="button" onclick="document.getElementById('reset').click()">Clear filters</button></div>`;
     return;
   }
   $('#list').innerHTML = directoryResults(rows);
 
   const mb = $('#moreBtn'); if (mb) mb.addEventListener('click', () => { shown += PAGE; renderList(); });
 }
+// Public arrival instructions only. A program's office can differ from its intake site.
+const visitNotes = {
+  37:{bring:'Lifeline accepts boys through age 12. Ask which documents you and your children need.'},
+  41:{hours:'24-hour helpline. Ask the advocate for shelter directions.'},
+  39:{hours:'Call extension 229 for the women’s and children’s shelter.'},
+  40:{address:'2400 Edison Avenue, Fort Myers, FL. Ask for family shelter intake.'},
+  110:{hours:'Ask specifically about Lacey House family intake.'},
+  114:{hours:'Intake by appointment.',bring:'Photo ID and proof of homelessness requested. Ask about screening.'},
+
+  197:{bring:'Local ID and printed proof of income.'},
+  198:{hours:'Mon/Wed, 9–11 am by appointment.',bring:'Photo ID, proof of a Lehigh address, and household names, dates of birth and relationships.'},
+  199:{hours:'Pantry Tue–Sat, 9 am–1 pm. Drive-through.',bring:'New pantry clients need photo ID and proof of address.'},
+
+  218:{bring:'Medication records from discharge, if available.'},
+  210:{hours:'Evans location Mon–Fri, 7:45 am–5 pm. Ask for screening.'},
+  211:{hours:'Mon–Fri, 8:30 am–5 pm. Call about lunch closures.'},
+  214:{hours:'Mon–Fri, 8 am–12:30 pm and 1:30–5 pm.'},
+  155:{hours:'Mon–Fri, 8:30 am–4:30 pm. Ask about evening activities.'},
+  164:{hours:'Opens weekdays at 5:30 am.',bring:'Bring identification for the I-9 form.'},
+  204:{hours:'Office Mon–Fri, 8 am–5 pm.',bring:'Photo ID and proof of age, disability or student status.'},
+  206:{hours:'Office Mon–Fri, 8:30 am–4 pm. Reserve at least 72 hours ahead.'},
+  308:{hours:'Apply online. Intake staff reply to emails Monday–Friday, 9 am–5 pm.'},
+  447:{address:'18 North Terry Avenue, Orlando, FL 32801. Walk-in entrance on Parramore Avenue.',
+    hours:'Mon–Fri, 7:30 am–3:30 pm. Intake assessment required.'},
+  559:{address:'105 South St, Daytona Beach, FL 32114'},
+  560:{address:'259 W Voorhis Ave, DeLand, FL 32720'},
+  616:{address:'New Life Inn, 234 W State St, Jacksonville, FL 32202. Women check in here before transport.',
+    hours:'Check-in starts at 2:30 pm. Call before going.'},
+  637:{hours:'24-hour helpline. Call for screening and safe directions.'},
+  876:{hours:'Complete the online form before intake. Call option 5 for help.'},
+  982:{hours:'Call for safe intake directions.'}
+};
+function visitInfo(r){
+  const note = visitNotes[r.id] || {};
+  const house = oxfordAddress(r);
+  const privateLocation = r.tags.includes('Domestic violence help') || /confidential|office only|published contact|crisis shelter|domestic (?:abuse|violence)|safe house|safe-house|shelter address withheld/i.test(r.about + ' ' + r.people);
+  const street = r.about.match(/(?:^|\b(?:Location|Directory address|Branch|Service address|Pantry|Office|Provider lists|Intake):? +)(\d{1,6} [^;()\n]{3,98}?\b\d{5}\b)/i);
+  const address = privateLocation ? 'Call for safe directions. A shelter address may be confidential.'
+    : note.address || house || (street ? street[1] : 'Call for the intake address.');
+  const schedule = r.about.match(/(?:Published hours \/ frequency|Office hours|Intake hours|Walk-in hours|Hours|Service hours):\s+(.{3,99}?)(?:\. (?=[A-Z][a-z])|$)/);
+  const hours = note.hours || (schedule && /(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|24\/7|appointment|walk-in)/i.test(schedule[1]) && !/unknown|unverified|not confirmed|unconfirmed/i.test(schedule[1]) ? schedule[1].trim() :
+    isOxford(r) && house ? 'Call the house to arrange an interview.' : 'Call for hours and appointment times.');
+  const bring = note.bring || (r.family ? 'Ask what documents you and each child need.' : 'Ask what ID or paperwork you need.');
+  return [
+    ['Phone', r.phone || 'No number listed. Check the listing for other contacts.'],
+    ['Address', address],
+    ['Intake', hours],
+    ['What to bring', bring]
+  ];
+}
+function visitMarkup(r){
+  return visitInfo(r).map(([label,value]) => `<div><b>${label}</b> · ${esc(value)}</div>`).join('');
+}
 function listText(rows){
-  const d = new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
-  const out = [`My Cell to Sunrise list (${d})`, ''];
-  rows.forEach((r, i) => {
-    const x = r.decide;
-    out.push(`${i+1}. ${r.name} (${r.area})`);
-    if (r.phone) out.push(`   Phone: ${r.phone}`);
-    if (r.callNote) out.push('   ' + r.callNote);
-    out.push('   ' + location.origin + location.pathname + '#place/' + r.id);
-    if (r.email) out.push(`   Email: ${r.email.split(';')[0].trim()}`);
-    if (x.housing) out.push(`   Takes women: ${x.women[1]} · From inside: ${x.inside[1]} · Move-in cost: ${x.cost[1]} · Beds: ${x.avail[1]}`);
-    else if (r.prices.length) out.push(`   Listed cost: ${r.prices.join(', ')}`);
-    out.push(`   ${shortAbout(r)}`);
-    out.push(`   ${contactStatus(r)}`, '');
+  const out = ['My Cell to Sunrise list', 'Call before traveling. Confirm intake and documents.'];
+  rows.forEach((r,i) => {
+    out.push('', (i+1) + '. ' + r.name + ' (' + r.area + ')');
+    for (const [label,value] of visitInfo(r)) out.push(label + ': ' + value);
+    if (r.family) out.push(r.family);
+    if (r.callNote) out.push(r.callNote);
+    if (r.email) out.push(r.email.split(';')[0].trim());
+    if (r.decide.housing) out.push('Takes women: ' + r.decide.women[1] + '\nMove-in cost: ' + r.decide.cost[1] + ' · Beds: ' + r.decide.avail[1]);
+    else if (r.prices.length) out.push('Listed cost: ' + r.prices.join(', '));
+    out.push(location.origin + location.pathname + '#place/' + r.id);
   });
-  out.push('Ask every place:', ...QS.slice(0,6).map((q,i) => `${i+1}. ${q[0]}`), '', 'Prices and beds change. Confirm before sending money.');
   return out.join('\n');
 }
 const savedRows = () => DATA.filter(r => saved.has(r.id));
@@ -1302,9 +1472,13 @@ $('#printList').addEventListener('click', () => {
   const rows = savedRows(), pv = $('#printView'); if (pv.parentNode !== document.body) document.body.appendChild(pv);
   pv.innerHTML = `<h1>My Cell to Sunrise list</h1><p>${esc(new Date().toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}))} · Prices and beds change. Confirm before sending money.</p>` +
     rows.map((r,i) => { const x = r.decide; return `<div class="pv"><b>${i+1}. ${esc(r.name)}</b> (${esc(r.area)})
-      ${r.phone ? `<div>Phone: ${esc(r.phone)}</div>` : ''}${r.email ? `<div>Email: ${esc(r.email.split(';')[0].trim())}</div>` : ''}
-      ${x.housing ? `<div>Takes women: ${esc(x.women[1])} · From inside: ${esc(x.inside[1])} · Move-in cost: ${esc(x.cost[1])} · Beds: ${esc(x.avail[1])}</div>` : ''}
-      <div>${esc(shortAbout(r))}</div></div>`; }).join('') +
+      ${visitMarkup(r)}
+      ${r.email ? `<div>Email: ${esc(r.email.split(';')[0].trim())}</div>` : ''}
+      ${r.family ? `<div>${esc(r.family)}</div>` : ''}
+      ${r.callNote ? `<div>${esc(r.callNote)}</div>` : ''}
+      ${x.housing ? `<div>Takes women: ${esc(x.women[1])} · Move-in cost: ${esc(x.cost[1])} · Beds: ${esc(x.avail[1])}</div>` : r.prices.length ? `<div>Listed cost: ${esc(r.prices.join(', '))}</div>` : ''}
+
+      <div>Appointment ____________ &nbsp; Notes ________________________</div></div>`; }).join('') +
     `<div class="pv"><b>Ask every place</b><ol>${QS.map(q => `<li>${esc(q[0])}</li>`).join('')}</ol></div>`;
   document.body.classList.add('printing');
   const done = () => { document.body.classList.remove('printing'); window.removeEventListener('afterprint', done); };
@@ -1312,12 +1486,41 @@ $('#printList').addEventListener('click', () => {
   try { window.print(); } catch(e){ done(); toast('Printing isn’t available here. Use Copy my list instead.'); }
   setTimeout(done, 60000);
 });
+function updateTextLink(){
+  const body = $('#textPreview').value.trim();
+  const link = $('#openTexts');
+  if (!body){ link.removeAttribute('href'); return; }
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  link.href = 'sms:' + (ios ? '&' : '?') + 'body=' + encodeURIComponent(body);
+}
+function previewText(){
+  const key = $('#textChoice').value;
+  const rows = savedRows().filter(r => !key || String(r.id) === key);
+  $('#textPreview').value = listText(rows);
+  updateTextLink();
+}
+$('#textList').addEventListener('click', () => {
+  const rows = savedRows();
+  $('#textChoice').innerHTML = `<option value="">All saved places (${rows.length})</option>` +
+    rows.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+  $('#textPanel').hidden = false;
+  previewText();
+  $('#textChoice').focus();
+});
+$('#textChoice').addEventListener('change', previewText);
+$('#textPreview').addEventListener('input', updateTextLink);
+$('#copyMessage').addEventListener('click', () => copyText($('#textPreview').value,'Message'));
+$('#closeTexts').addEventListener('click', () => { $('#textPanel').hidden = true; $('#textList').focus(); });
 if (navigator.share) $('#shareList').hidden = false;
 $('#shareList').addEventListener('click', () => { navigator.share({ title: 'My Cell to Sunrise list', text: listText(savedRows()) }).catch(() => {}); });
 function renderSaved(){
-  const rows = DATA.filter(r => saved.has(r.id));
+  const rows = savedRows();
+  $('#textPanel').hidden = true;
   $('#listBar').hidden = !rows.length;
-  $('#savedList').innerHTML = rows.length ? rows.map(card).join('') : `<div class="empty"><strong>No saved places yet.</strong><span>Go to Home, pick your county and a section, and tap “☆ Save” on the ones you want to call.</span></div>`;
+  $('#savedList').innerHTML = rows.length ? rows.map(r => `<div class="saved-place">
+    ${card(r)}
+    <div class="visit-info"><b>Plan your visit</b>${visitMarkup(r)}</div>
+  </div>`).join('') : `<div class="empty"><strong>No saved places yet.</strong><span>Go to Home, pick your county and a section, and tap “☆ Save” on the ones you want to call.</span></div>`;
 }
 
 /* ---------- first steps ---------- */
@@ -1411,6 +1614,7 @@ function renderTonight(){
     + (county.length ? `<p class="fit-help">County housing help (weekdays):</p>${county.slice(0,2).map(row).join('')}` : '') + dv;
 }
 $('#tonightCounty').addEventListener('change', () => {
+  state.planAreas = [];
   state.county = $('#tonightCounty').value;
   syncControls();
   changed();
@@ -1771,7 +1975,6 @@ const FIT_QS = [
   {id:'training', q:'Do you have a diploma, certificate or training?', help:'Including anything you earned while inside. Pick all that apply.', type:'many', opts:[['ged','GED or high school diploma'],['trade','Trade or vocational certificate'],['college','College classes'],['peer','Peer specialist or recovery training'],['none','None yet']]},
   {id:'dreams', q:'Picture your life five years from now. What do you see?', help:'Pick all that speak to you. These become your vision board.', type:'many', opts:[['home','My own home'],['family','My family together'],['career','A steady job or career'],['school','Finishing school or training'],['sober','Healthy and in recovery'],['car','My license and a car'],['business','My own business'],['giveback','Helping other women come home']]}
 ];
-const FIT = { step: 0, a: store.get('fit2', {}), view: 'plan' };
 function purgeSkippedAnswers(){
   let dirty=false; FIT_QS.forEach(q=>{if(q.skip&&q.skip(FIT.a)&&Object.prototype.hasOwnProperty.call(FIT.a,q.id)){delete FIT.a[q.id];dirty=true;}}); if(dirty) fitSave();
 }
@@ -1893,12 +2096,69 @@ function areaLabel(a){
   return [...full.map(x => x + ' Florida'), ...rest.map(c => c + ' County')].join(', ');
 }
 
+function planReady(){
+  return !!FIT.a.path && visibleQs().every(answered);
+}
+function planCounties(){
+  return Array.isArray(FIT.a.counties) ? FIT.a.counties.filter(c => FL_COUNTIES.has(c)) : [];
+}
+function usePlanFilters(section = ''){
+
+  const a = norm(FIT.a);
+  const areas = planCounties();
+  const housing = section ? section === 'housing' : a.path !== 'place';
+  const type = a.path === 'reentry' ? 'Reentry housing' : a.recovery === 'yes' ? 'Recovery housing' : '';
+  openSection(section || (housing ? 'housing' : 'all'), {
+    county:areas.length === 1 ? areas[0] : '',
+    planAreas:areas.length > 1 ? areas : [],
+    women:housing,
+    kids:housing && a.children === 'with',
+    reg:housing && a.registry === 'yes',
+    types:housing && type ? [type] : []
+  });
+}
+function renderPlanFilters(){
+  const panel = $('#planFilters');
+  const housing = state.section === 'housing';
+  const needs = Array.isArray(FIT.a.needs) ? FIT.a.needs.filter(k => Object.hasOwn(NEED_SEC,k)) : [];
+  const filters = [
+    ...state.planAreas.map(c => [c, 'area', c]),
+    ...state.types.map(t => [TYPE_LABEL[t] || t, 'type', t])
+  ];
+  if (housing && state.reg) filters.push(['Registry options','reg','']);
+  panel.hidden = !filters.length && !planReady();
+  panel.innerHTML = `<div class="chips">${filters.map(([label,k,v]) => `<button class="chip" type="button" data-clear="${k}" data-key="${esc(v)}" aria-label="Remove ${esc(label)}">${esc(label)} ×</button>`).join('')}</div>
+
+    ${planReady() ? `<div class="chips"><button class="linkbtn" type="button" data-apply-plan>Apply my answers</button>
+      ${needs.filter(k => NEED_SEC[k] !== state.section).map(k => `<button class="chip" type="button" data-plan-need="${esc(NEED_SEC[k])}">${esc(NEED_LABEL[k])}</button>`).join('')}</div>` : ''}`;
+}
+$('#planFilters').addEventListener('click', e => {
+  if (e.target.closest('[data-apply-plan]')) return usePlanFilters();
+  const need = e.target.closest('[data-plan-need]');
+  if (need) return usePlanFilters(need.dataset.planNeed);
+  const chip = e.target.closest('[data-clear]');
+  if (!chip) return;
+  const {clear,key} = chip.dataset;
+  if (clear === 'reg') state.reg = false;
+  if (clear === 'type') state.types = state.types.filter(t => t !== key);
+  if (clear === 'area'){
+    state.planAreas = state.planAreas.filter(c => c !== key);
+    if (state.planAreas.length === 1) state.county = state.planAreas.pop();
+  }
+  syncControls();
+  changed();
+  updateRoute('find', true);
+});
+$('#homeMatches').addEventListener('click', () => usePlanFilters());
+
 function scoreHousing(r, a){
   const why = [], warn = [];
   let s = 0;
   const reg = a.registry === 'yes';
   const inHousing = r.tags.some(t => ['Reentry housing','Recovery housing','Shelter','County housing help','Registry-aware housing'].includes(t));
   if (!inHousing) return null;
+  if (a.children === 'with' && !r.family) return null;
+  if (r.family && a.children === 'with') why.push('Children can stay');
   if (reg && r.registry === 'excludes') return null;
   if (!reg && r.regOnly) return null;
   const am = areaMatch(r, a); if (!am.ok) return null;
@@ -2116,11 +2376,14 @@ function renderFitResults(){
     ${res.map(x => `<div class="section-label">${esc(NEED_LABEL[x.k])}</div><div class="wlist">${x.rows.map(r => `<div class="wrow"><h4>${esc(r.name)}</h4><div class="meta">${esc(r.area)}${r.phone ? ' · ' + esc(r.phone.split(/[;—]/)[0]) : ''}</div><p>${esc(shortAbout(r))}</p></div>`).join('') || '<div class="empty"><span>Nothing listed yet for your area.</span></div>'}</div>`).join('')}`;
   $('#fitBox').innerHTML = `<div class="fit-summary"><h3>My Sunrise Plan</h3>
       <p>${[areaLabel(a), a.stage === 'new' ? 'just released' : a.stage === 'home' ? 'home for a while' : (m !== null ? (m <= 0 ? 'release date soon or passed' : 'release in about ' + m + ' month' + (m===1?'':'s')) : 'release date not set')].map(esc).join(' · ')}</p>
+      <button type="button" class="btn" id="fitDirectory">See filtered listings →</button>
+      <p class="fit-help">${a.path === 'place' ? 'Use your counties to find help nearby.' : 'Use your counties and housing preferences. Change any filter in the directory.'}</p>
       <div class="subtabs" style="margin:6px 0 0"><button type="button" class="chip" data-fitview="plan" aria-pressed="${FIT.view==='plan'}">My plan</button>
         <button type="button" class="chip" data-fitview="matches" aria-pressed="${FIT.view==='matches'}">My matches</button>
         <button type="button" class="chip" id="fitRedo">Change my answers</button></div></div>
     ${helpBox(a)}
     ${FIT.view === 'plan' ? renderPlan(a, top, res) : matches}`;
+  $('#fitDirectory').addEventListener('click', () => usePlanFilters());
   $('#fitRedo').addEventListener('click', () => { FIT.step = 0; renderFitQ(); });
   document.querySelectorAll('[data-fitview]').forEach(b => b.addEventListener('click', () => { FIT.view = b.dataset.fitview; renderFitResults(); }));
   const pp=$('#printPlan'), dp=$('#downloadPlan'), cp=$('#copyPlan');
@@ -2305,6 +2568,7 @@ function updateRoute(tab, replace = false){
   if (location.hash !== hash) history[replace || !location.hash ? 'replaceState' : 'pushState'](null, '', hash);
 }
 function goToNeed(page, county){
+  state.planAreas = [];
   state.county = county;
   if (page === 'tonight'){
     syncControls();
