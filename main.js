@@ -70,6 +70,20 @@ document.querySelector('[data-load-more]')?.addEventListener('click', (event) =>
 const contactForm = document.querySelector('[data-contact-form]');
 const formSuccess = document.querySelector('[data-form-success]');
 const contactParams = new URLSearchParams(window.location.search);
+const listingId = contactParams.get('listing');
+if (contactForm && /^\d{1,6}$/.test(listingId)) {
+  const place = contactParams.get('place')?.trim().slice(0, 140) || 'Resource';
+  const message = contactForm.querySelector('#contact-message');
+  const subject = contactForm.querySelector('input[name="_subject"]');
+  if (subject) subject.value = `Cell to Sunrise listing correction #${listingId}`;
+  if (message && !message.value) {
+    message.value = `Cell to Sunrise #${listingId} — ${place}\nWhat needs updating?\n`;
+  }
+  const note = document.createElement('p');
+  note.className = 'comment-context';
+  note.textContent = 'Report a change to ' + place + '. Include the correct number or website if you know it.';
+  contactForm.before(note);
+}
 const commentPost = contactParams.get('post')?.trim().slice(0, 160);
 const wantsUpdates = contactParams.get('subscribe') === '1';
 const subscriptionCheckbox = contactForm?.querySelector('#contact-subscribe');
