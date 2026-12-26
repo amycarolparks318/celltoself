@@ -483,6 +483,10 @@ section[role=tabpanel]{scroll-margin-top:70px}
 .oxford>summary .oxford-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .oxford-facts>span{border:1px solid var(--line);background:var(--surface);padding:10px 12px;border-radius:9px}
 .oxford-facts small{display:block;color:var(--muted);margin-bottom:3px}
+.visit-sources{font-size:.89rem;color:var(--muted);overflow-wrap:anywhere}
+.visit-info a{overflow-wrap:anywhere;color:var(--accent)}
+.visit-sources a{display:inline-block;padding-block:5px;font-weight:650;text-decoration:underline}
+@media print{#printView .visit-sources{font-size:10pt;color:#333}}
 .oxford>summary .btn{font-size:1rem;min-height:44px}
 @media(min-width:850px){.oxford>summary{padding:22px;gap:18px}.oxford-facts>span{padding:14px}}
 .oxford details{border-top:1px solid var(--line)}
@@ -1302,6 +1306,7 @@ function card(r){
     ${r.decide.housing ? '' : cost}
     ${r.callNote ? `<p class="fit-help"><b>Before you go:</b> ${esc(r.callNote)}</p>` : ''}
     <div class="contact">${phones}${email}</div>
+    ${providerVisit(r) && $('#panel-saved').hidden ? `<details class="more"><summary>Plan your visit</summary><div class="visit-info">${visitMarkup(r)}</div></details>` : ''}
     ${workHook(r)}
     <a class="linkbtn" target="_blank" rel="noopener" href="${reportUrl(r)}">Report a wrong number or listing</a>
     <details class="more"><summary>Details and sources</summary><div class="body">${more}</div></details>
@@ -1399,7 +1404,389 @@ function renderList(){
 
   const mb = $('#moreBtn'); if (mb) mb.addEventListener('click', () => { shown += PAGE; renderList(); });
 }
-// Public arrival instructions only. A program's office can differ from its intake site.
+
+// Keep referral points and office hours distinct from shelter addresses and intake times.
+const providerVisits = {
+  0: {
+    address: "18305 Wintergarden Ave, Port Charlotte, FL 33948 (recovery center)",
+    hours: "Visit, email or call the community center for recovery support. Ask whether reentry housing has opened.",
+    sources: ["https://cathysplacecc.org/contact/"]
+  },
+  2: {
+    phone: "941-627-4313 (housing assessment)",
+    address: "Charlotte CARE Center, 1476 Kenesaw Street, Port Charlotte, FL 33948",
+    hours: "For a coordinated entry assessment call the Charlotte CARE Center. Registration Mon–Fri, 9 am–5 pm.",
+    sources: ["https://www.gulfcoastpartnership.org/programs/coordinated-entry", "https://www.vin.care/programs/homeless-services/charlotte-care-center/"]
+  },
+  4: {
+    address: "4001 Santa Barbara Blvd #331, Naples, FL 34104 (office only)",
+    hours: "Office contact only. Call to confirm the intake site.",
+    sources: ["https://topinc.org/contact/"]
+  },
+  5: {
+    address: "Service center, 159 S Orange Avenue, Arcadia, FL 34266",
+    hours: "Center open Mon, Wed and Fri, 9 am–noon. Ask about housing referrals.",
+    sources: ["https://www.desotocareshomeless.com/contact"]
+  },
+  7: {
+    address: "10220 Fisher Avenue, Suite 10, Tampa, Florida 33619 (office)",
+    hours: "Contact the program before going to the office to check move-in rules.",
+    sources: ["https://uniqueladies.org/contact-us/"]
+  },
+  9: {
+    address: "Tampa Bay area. Ask which location has a room before going.",
+    hours: "Apply online. Office hours Mon–Fri, 9 am–6 pm and Sat, 10 am–2 pm. Call for intake times.",
+    bring: "Have your housing and contact information ready for the form.",
+    sources: ["https://www.blumanor.org/contact"]
+  },
+  10: {
+    address: "2921 N 29th Street, Tampa, FL 33605",
+    hours: "Office Mon–Fri, 8 am–5 pm. Ask about the reentry intake schedule.",
+    sources: ["https://abebrown.org/contact-us/"]
+  },
+  15: {
+    address: "Call before traveling for the intake location.",
+    hours: "Call Mon–Sat, 9 am–6 pm to arrange a time and get intake directions.",
+    sources: ["https://nlthome.org/programs/"]
+  },
+  17: {
+    phone: "941-953-3154",
+    address: "Call intake to confirm your meeting point. The tour site may be different.",
+    hours: "Call about new client intake and confirm your appointment location first.",
+    sources: ["https://harvesthousecenters.org/contact-us/"]
+  },
+  27: {
+    address: "Office, 2724 College St, Suite 7, Jacksonville, FL 32205. Call for housing directions.",
+    hours: "Office Mon–Fri, 9 am–5 pm. Ask about the referral form before visiting.",
+    sources: ["https://houseofhope4women.org/"]
+  },
+  28: {
+    address: "1000 W Blount Street, Pensacola, FL 32501 (resource center)",
+    hours: "Call for an appointment. Resource center hours Mon–Fri, 8 am–4 pm. Ask when housing interviews are held.",
+    bring: "Ask about ID and Social Security records. The center can refer you for replacements.",
+    sources: ["https://www.reapreentry.org/services"]
+  },
+  29: {
+    address: "606 W. 4th Avenue, Tallahassee, FL 32303 (office)",
+    hours: "Office Mon–Thu, 9 am–4 pm and Fri, 9 am–1 pm. Confirm where to meet housing staff.",
+    sources: ["https://www.goodnewsoutreach.org/contact-us"]
+  },
+  31: {
+    address: "Jacksonville office, 1830 N Main St, Jacksonville, FL 32206",
+    hours: "Office Mon–Fri 8:30 am–4 pm. Use the online application for employment services. Ask about housing referrals.",
+    sources: ["https://operationnewhope.org/ready4work-jacksonville/"]
+  },
+  33: {
+    address: "623 Beechwood Street, Jacksonville, FL 32206 (main office)",
+    hours: "Office Mon–Fri, 8:30 am–5 pm. Call to request an after-hours appointment.",
+    sources: ["https://www.communityrehabcenter.org/"]
+  },
+  35: {
+    phone: "904-354-1100 (coordinated entry)",
+    address: "Begin by phone. Ask for the Urban Rest Stop address and assessment arrangements.",
+    hours: "Ask for coordinated entry. The provider lists assessments Mondays from 9:30 am at the Urban Rest Stop. Confirm the time and place first.",
+    sources: ["https://www.sulzbacherjax.org/permanent-housing", "https://changinghomelessness.org/coordinated-entry/"]
+  },
+  36: {
+    address: "Phone access to coordinated entry. Ask for the nearest assessment point.",
+    hours: "Call Mon–Fri, 8 am–4 pm. Leave a message after hours.",
+    sources: ["https://changinghomelessness.org/coordinated-entry/"]
+  },
+  37: {
+    address: "Trinity Rescue Mission, 622 W Union St, Jacksonville, FL 32202",
+    hours: "Call ahead for women’s check-in instructions. Ask separately about Lifeline.",
+    sources: ["https://trinityrescue.org/what-we-do/emergency-food-shelter/"]
+  },
+  39: {
+    address: "Fort Myers women’s and children’s shelter, 3637 Dr. Martin Luther King Jr. Blvd, Fort Myers, FL 33916",
+    hours: "Walk-in services. Call extension 229 about room for women and children.",
+    sources: ["https://stmatthewshouse.org/help/shelter/"]
+  },
+  43: {
+    address: "Campbell Lodge, 2001 Airport Rd S, Naples, FL 34112",
+    hours: "Walk-in services. Call extension 100 first to check for beds.",
+    sources: ["https://stmatthewshouse.org/help/shelter/"]
+  },
+  56: {
+    address: "Application drop-off, 7514 Clearview Dr, Tampa, FL 33634. Call first.",
+    hours: "Download the application and return it by email, fax or in person.",
+    bring: "Complete the provider’s application before dropping it off.",
+    sources: ["https://opalrecoveryhome.com/contact-us/"]
+  },
+  64: {
+    address: "Call for the intake location. The website lists a mailing box.",
+    hours: "Call the recovery team or use the website contact form to ask about housing.",
+    sources: ["https://www.purposehouse.com/contact-us"]
+  },
+  65: {
+    address: "Apply first and ask staff to confirm the meeting point.",
+    hours: "Complete the online prescreening form. Call the care services manager for help.",
+    bring: "Submit the resident prescreening application. Ask what is needed at the next step.",
+    sources: ["https://secondhearthomes.org/about/contact-us/"]
+  },
+  71: {
+    address: "Call about the women’s intake site. Do not assume the meeting is at a residence.",
+    hours: "Call to arrange an intake and confirm the women’s house address.",
+    bring: "For treatment appointments, take ID and insurance information. Ask separately about housing paperwork.",
+    sources: ["https://thenextep.org/how-should-i-prepare-for-my-first-visit-to-nextep/"]
+  },
+  72: {
+    address: "Program contact, 304 SE 21st Terrace, Cape Coral, FL. Call before going.",
+    hours: "Contact hours Mon–Sat, 9 am–9 pm. Sunday by appointment. Call first.",
+    sources: ["https://thesurrenderhouse.org/"]
+  },
+  83: {
+    address: "507 Center Road, Fort Myers, FL 33907 (recovery center)",
+    hours: "Recovery center Mon–Fri 9 am–4 pm. Call for housing referrals.",
+    sources: ["https://www.kimmiesrecoveryzone.org/contact"]
+  },
+  88: {
+    address: "Office, 1343 20th Street, Orlando, FL 32805",
+    hours: "Office Mon–Fri, 9 am–3 pm. Saturdays by appointment.",
+    sources: ["https://www.offenderhousing.org/contact/"]
+  },
+  97: {
+    address: "14840 49th Street N, Clearwater, FL 33762",
+    hours: "Ask about availability before going. Intake staff screen applicants at the shelter.",
+    sources: ["https://www.pinellassheriff.gov/SafeHarbor"]
+  },
+  98: {
+    phone: "877-994-4357 (Miami-Dade Homeless Helpline)",
+    address: "Phone screening only. Wait for the Homeless Trust to direct you to a shelter.",
+    hours: "Homeless Trust referral required. No walk-ins or direct applications.",
+    bring: "Ask your Homeless Trust caseworker which documents to bring once you receive a referral.",
+    sources: ["https://riversidehouse.org/programs/emergency-shelter/", "https://www.homelesstrust.org/homeless-trust/homeless-about/home.page"]
+  },
+  104: {
+    address: "The Bridge, 421 S. Palmetto Ave., DeLand, FL 32720",
+    hours: "Single adults 18 and older can ask about shelter availability in person.",
+    sources: ["https://neighborhoodcenterwv.org/bridge-shelter/"]
+  },
+  105: {
+    address: "Orlando area. Ask intake which address to use before going.",
+    hours: "Call or use the website to ask which homes have openings.",
+    sources: ["https://livingrecoveryresidences.com/"]
+  },
+  110: {
+    address: "Administrative office, 434 S Woodland Blvd, DeLand, FL 32720. Call first for the family housing site.",
+    hours: "Office Mon–Fri, 9 am–5 pm. Ask about family housing intake.",
+    sources: ["https://neighborhoodcenterwv.org/contact/"]
+  },
+  114: {
+    address: "336 South Palmetto Avenue, Daytona Beach, FL 32114",
+    hours: "Call to book intake Tue–Thu, 9 am–1 pm. A drug screen is required.",
+    bring: "State-issued ID. Take proof of homelessness if you have it.",
+    sources: ["https://www.mfhp.org/palmetto-house"]
+  },
+  115: {
+    address: "3889 W. International Speedway Blvd, Daytona Beach, FL 32124. Wait for intake approval.",
+    hours: "Agency referral required. Wait for the agency to give you a screening time. No walk-ins.",
+    bring: "Referrer submits the agency form, your signed consent and any photo ID available.",
+    sources: ["https://firststepshelter.org/services-support/"]
+  },
+  118: {
+    address: "Phone screening. Ask the helpline where to go.",
+    hours: "Call the Homeless Helpline daily, 8:30 am–5 pm, to request shelter screening.",
+    sources: ["https://www.broward.org/homeless"]
+  },
+  119: {
+    address: "Phone referral only. Miami-Dade emergency shelters do not take walk-ins.",
+    hours: "Call the Homeless Helpline for outreach and assessment before going to a shelter.",
+    sources: ["https://www.homelesstrust.org/homeless-trust/homeless-about/home.page"]
+  },
+  132: {
+    address: "Call for the housing intake location.",
+    hours: "Call the program or email it through the website to request transitional housing.",
+    sources: ["https://newbeginningsoftampa.org/"]
+  },
+  137: {
+    address: "3055 NE 28th Drive , Gainesville, FL 32609",
+    hours: "Join the standby list in Building 1 Mon–Fri, 8:30 am–3 pm. Be in Building 7 by 3:30 pm for daily bed assignments. List resets Mondays.",
+    bring: "One bag for overnight shelter. No ID required to enter GRACE.",
+    sources: ["https://www.gracemarketplace.org/how-we-help", "https://www.gracemarketplace.org/ourapproach"]
+  },
+  141: {
+    address: "Phone first. Ask for the assessment point for your household.",
+    hours: "Families with children under 18 should call 211 for First Contact screening for the family shelter waiting list.",
+    sources: ["https://pinellas.gov/shelter-resources/"]
+  },
+  142: {
+    address: "Start by phone. Ask for the local coordinated entry assessment point.",
+    hours: "Call to speak with a housing navigator before traveling.",
+    sources: ["https://www.thhi.org/"]
+  },
+  143: {
+    phone: "239-533-7996 (housing assessment)",
+    address: "Phone assessment. Staff will tell you if an in-person visit is needed.",
+    hours: "Mon–Fri, 8 am–4:30 pm. Call the coordinated entry line for assessment.",
+    bring: "Be ready to explain where you are staying and what housing help you need.",
+    sources: ["https://www.leefl.gov/337/Homelessness-Assistance"]
+  },
+  145: {
+    address: "Start by phone or text. Ask for the nearest housing access point.",
+    hours: "Dial 211 or text your ZIP code to 898211 to request local resources.",
+    sources: ["https://211suncoastcares.org/"]
+  },
+  147: {
+    address: "Call before traveling. Ask for a shelter assessment site.",
+    hours: "Call 211 any time for housing crisis help in Palm Beach County.",
+    sources: ["https://www.aafpbc.org/contact-us/"]
+  },
+  148: {
+    address: "Phone access to coordinated entry. Ask for the nearest assessment point.",
+    hours: "Call Mon–Fri, 8 am–4 pm. Leave a message after hours.",
+    sources: ["https://changinghomelessness.org/coordinated-entry/"]
+  },
+  150: {
+    address: "Phone screening. Ask the helpline where to go.",
+    hours: "Call the Homeless Helpline daily, 8:30 am–5 pm, to request shelter screening.",
+    sources: ["https://www.broward.org/homeless"]
+  },
+  244: {
+    address: "1476 Kenesaw Street, Port Charlotte, FL 33948",
+    hours: "Register Mon–Fri, 9 am–5 pm. Call ahead about space. Ask for a housing assessment.",
+    sources: ["https://www.vin.care/programs/homeless-services/charlotte-care-center/", "https://www.gulfcoastpartnership.org/programs/coordinated-entry"]
+  },
+  308: {
+    address: "Apply online first. Wait for intake to confirm a meeting place.",
+    hours: "Intake replies to email weekdays 9 am–5 pm, except holidays.",
+    bring: "Be ready to discuss your housing and employment history and whether you have state ID.",
+    sources: ["https://www.homelesshh.org/apply-for-housing/"]
+  },
+  343: {
+    address: "Call the outreach team before traveling to the camp.",
+    hours: "Three outreach teams coordinate weekly intake. Call to request an outreach contact and confirm the next date.",
+    sources: ["https://pinellashope.org/emergency-shelter/"]
+  },
+  380: {
+    address: "Ask the intake specialist which location to visit after you apply.",
+    hours: "Apply online. Intake will contact you for an interview and orientation.",
+    bring: "Valid photo ID. Expect to sign house rules. Ask about first month’s rent and administrative fees before agreeing.",
+    sources: ["https://dolphycares.org/faq/"]
+  },
+  385: {
+    address: "Wait for a new appointment before traveling.",
+    hours: "Applications and referrals paused on the provider’s site. Check for updates before traveling.",
+    sources: ["https://reignofhope.org/"]
+  },
+  447: {
+    phone: "407-652-5310 (intake)",
+    address: "18 North Terry Avenue, Orlando, FL 32801. Walk-ins use the gate on Parramore Avenue.",
+    hours: "Mon–Fri, 7:30 am–3:30 pm. An intake assessment is required.",
+    bring: "Ask intake what paperwork to take for the assessment.",
+    sources: ["https://www.centralfloridahomeless.org/shelter-programs"]
+  },
+  450: {
+    address: "Call an advocate for safe directions.",
+    hours: "Call the 24-hour crisis line for safe shelter screening.",
+    sources: ["https://www.harborhousefl.com/give-help/about/contact/"]
+  },
+  489: {
+    phone: "407-847-8562 (24-hour hotlin",
+    address: "Call an advocate for safe directions.",
+    hours: "24-hour crisis line. Call before seeking shelter.",
+    bring: "If safe, take identification, birth certificates, medication and keys. Leave without them if needed.",
+    sources: ["https://www.helpnowshelter.org/shelter", "https://www.helpnowshelter.org/get-help"]
+  },
+  559: {
+    address: "105 South Street Daytona Beach, FL 32114 (campus only)",
+    hours: "Submit a Housing Inquiry online before visiting. This program does not provide emergency shelter.",
+    bring: "Call about proof of eligibility for your children and work requirements for parents.",
+    sources: ["https://www.familyrenew.org/applying-for-help/", "https://www.familyrenew.org/contact-us/"]
+  },
+  560: {
+    address: "259 W. Voorhis Avenue DeLand, FL 32720 (campus only)",
+    hours: "Submit a Housing Inquiry online before visiting. This program does not provide emergency shelter.",
+    bring: "Call about proof of eligibility for your children and work requirements for parents.",
+    sources: ["https://www.familyrenew.org/applying-for-help/", "https://www.familyrenew.org/deland-residential-campus/"]
+  },
+  580: {
+    address: "Call an advocate for safe directions.",
+    hours: "24-hour helpline. Call privately for shelter access.",
+    sources: ["https://bettygriffincenter.org/contact/"]
+  },
+  581: {
+    phone: "904-819-3070 (Care Connect referrals)",
+    address: "Care Connect referral office, 100 Whetstone Place, Suite 303, St. Augustine, FL 32086. Call first.",
+    hours: "Care Connect information and referrals Mon–Fri, 9 am–4 pm. Ask where to start shelter intake.",
+    sources: ["https://www.stjohnscountycoc.org/opening-doors"]
+  },
+  620: {
+    address: "Confirm the intake site after applying. A directory address may differ from the home.",
+    hours: "Complete the participant application online or on paper. Agency referrals use a separate form.",
+    bring: "Complete the participant form. Ask about further paperwork.",
+    sources: ["https://www.trinityhealinghomes.com/"]
+  },
+  628: {
+    address: "Call an advocate for safe directions.",
+    hours: "Call or text the 24-hour helpline for a private safety assessment.",
+    sources: ["https://www.micahsplace.org/contact"]
+  },
+  637: {
+    address: "Call an advocate for safe directions.",
+    hours: "Call the 24-hour crisis helpline for shelter screening and safe directions.",
+    sources: ["https://www.quigleyhouse.org/emergency-shelter"]
+  },
+  674: {
+    address: "Contact the program for the placement address. The website lists a mailing address.",
+    hours: "Office Mon–Fri, 8 am–7 pm. Submit a housing inquiry to check availability.",
+    sources: ["https://www.precision-phase.com/contact"]
+  },
+  675: {
+    address: "435 NW 2nd Street, Ocala, FL 34475",
+    hours: "Applications Mon–Fri, 9–11:30 am and 1–4 pm. Shelter staff daily, 3–9 pm.",
+    bring: "Photo ID. Staff may ask for other documents. If you lack ID, call to ask for help.",
+    sources: ["https://www.iesmarion.org/ourprograms", "https://www.iesmarion.org/contact"]
+  },
+  678: {
+    hours: "Call admissions to confirm your intake time and packing rules.",
+    bring: "Photo ID, insurance and prescription cards, medicines in original prescription bottles. Take recent hospital discharge and TB records if available. Confirm current rules.",
+    sources: ["https://www.phoenixfl.org/wp-content/uploads/2020/12/Preparing-for-Treatment-RES_Only-12.1.2020.pdf"]
+  },
+  717: {
+    address: "Call for the women’s program intake site.",
+    hours: "Complete the program interest form on the website. Confirm screening before travel.",
+    sources: ["https://www.sanctuarymission.org/contact-us"]
+  },
+  813: {
+    phone: "954-563-4357 (Homeless Helpline)",
+    address: "Call the Broward Homeless Helpline before going to a center.",
+    hours: "Call the Broward Helpline for a phone screening. Daily, 8:30 am–5 pm.",
+    sources: ["https://caringplace.org/contact-3/", "https://www.broward.org/homeless"]
+  },
+  850: {
+    address: "1015 Commerce Ave., Vero Beach, FL 32960",
+    hours: "Initial assessment on site. Hours Mon/Tue/Thu/Fri 8 am–5 pm, Wed 8 am–1 pm, Sat 9 am–1 pm, Sun 10 am–1 pm.",
+    sources: ["https://www.iamthesource.org/need-help"]
+  },
+  876: {
+    address: "Contact the women's program first. The program will give you the intake location.",
+    hours: "Submit the required intake form online first. Wait for an assessment call. For help use option 5.",
+    bring: "Submit your completed assessment and agreement for review.",
+    sources: ["https://gsncares.org/programs-women"]
+  },
+  950: {
+    address: "Call the housing team first for the correct location.",
+    hours: "Main office Mon–Fri, 8 am–5 pm Eastern. Call to ask for housing support.",
+    sources: ["https://fkoc.org/contact/"]
+  },
+  993: {
+    address: "Call admissions for the correct campus and check-in location.",
+    hours: "Use the online admissions application. Call before traveling to confirm your appointment.",
+    bring: "Call for the current packing list and prescription instructions before you pack.",
+    sources: ["https://faithfarm.org/locations/"]
+  },
+  1008: {
+    address: "Confirm an appointment and the house address before going.",
+    hours: "Send the housing interest form on the program website and wait for staff to contact you.",
+    sources: ["https://www.1prosperity.org/"]
+  },
+  ox: {
+    hours: "Call the contact for each house to arrange an interview. Check openings before traveling.",
+    bring: "If you used the online application, print the copy emailed to you and bring it to the interview.",
+    sources: ["https://www.oxfordvacancies.com/Applied", "https://www.oxfordhouse.org/model"]
+  }
+};
 const visitNotes = {
   37:{bring:'Lifeline accepts boys through age 12. Ask which documents you and your children need.'},
   41:{hours:'24-hour helpline. Ask the advocate for shelter directions.'},
@@ -1407,11 +1794,9 @@ const visitNotes = {
   40:{address:'2400 Edison Avenue, Fort Myers, FL. Ask for family shelter intake.'},
   110:{hours:'Ask specifically about Lacey House family intake.'},
   114:{hours:'Intake by appointment.',bring:'Photo ID and proof of homelessness requested. Ask about screening.'},
-
   197:{bring:'Local ID and printed proof of income.'},
   198:{hours:'Mon/Wed, 9–11 am by appointment.',bring:'Photo ID, proof of a Lehigh address, and household names, dates of birth and relationships.'},
   199:{hours:'Pantry Tue–Sat, 9 am–1 pm. Drive-through.',bring:'New pantry clients need photo ID and proof of address.'},
-
   218:{bring:'Medication records from discharge, if available.'},
   210:{hours:'Evans location Mon–Fri, 7:45 am–5 pm. Ask for screening.'},
   211:{hours:'Mon–Fri, 8:30 am–5 pm. Call about lunch closures.'},
@@ -1421,36 +1806,50 @@ const visitNotes = {
   204:{hours:'Office Mon–Fri, 8 am–5 pm.',bring:'Photo ID and proof of age, disability or student status.'},
   206:{hours:'Office Mon–Fri, 8:30 am–4 pm. Reserve at least 72 hours ahead.'},
   308:{hours:'Apply online. Intake staff reply to emails Monday–Friday, 9 am–5 pm.'},
-  447:{address:'18 North Terry Avenue, Orlando, FL 32801. Walk-in entrance on Parramore Avenue.',
-    hours:'Mon–Fri, 7:30 am–3:30 pm. Intake assessment required.'},
-  559:{address:'105 South St, Daytona Beach, FL 32114'},
-  560:{address:'259 W Voorhis Ave, DeLand, FL 32720'},
   616:{address:'New Life Inn, 234 W State St, Jacksonville, FL 32202. Women check in here before transport.',
-    hours:'Check-in starts at 2:30 pm. Call before going.'},
-  637:{hours:'24-hour helpline. Call for screening and safe directions.'},
-  876:{hours:'Complete the online form before intake. Call option 5 for help.'},
+    hours:'Call to confirm the women’s check-in location and time before going.'},
   982:{hours:'Call for safe intake directions.'}
 };
+// Keep safe shelter directions private even when the listing contains a public office.
+const confidentialSites = new Set([41,450,489,628,637,580,982]);
+function providerVisit(r){
+  return isOxford(r) && oxfordAddress(r) ? providerVisits.ox : providerVisits[r.id];
+}
+function visitSources(r, print){
+  const note = providerVisit(r);
+  if (!note) return '';
+  const links = note.sources.map((url,i) => {
+    const domain = new URL(url).hostname.replace(/^www\./,'');
+    const label = print || note.sources.length === 1 ? domain : domain + ' (' + (i + 1) + ')';
+    return print ? esc(domain) : `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
+  });
+  return `<div class="visit-sources">Provider website · ${[...new Set(links)].join(' / ')}</div>`;
+}
 function visitInfo(r){
-  const note = visitNotes[r.id] || {};
+  const note = providerVisit(r) || visitNotes[r.id] || {};
   const house = oxfordAddress(r);
-  const privateLocation = r.tags.includes('Domestic violence help') || /confidential|office only|published contact|crisis shelter|domestic (?:abuse|violence)|safe house|safe-house|shelter address withheld/i.test(r.about + ' ' + r.people);
+  const privateLocation = confidentialSites.has(r.id) || r.tags.includes('Domestic violence help') || /confidential|office only|published contact|crisis shelter|domestic (?:abuse|violence)|safe house|safe-house|shelter address withheld/i.test(r.about + ' ' + r.people);
   const street = r.about.match(/(?:^|\b(?:Location|Directory address|Branch|Service address|Pantry|Office|Provider lists|Intake):? +)(\d{1,6} [^;()\n]{3,98}?\b\d{5}\b)/i);
-  const address = privateLocation ? 'Call for safe directions. A shelter address may be confidential.'
+  const address = privateLocation ? 'Contact the helpline for safe directions. The shelter address may be confidential.'
     : note.address || house || (street ? street[1] : 'Call for the intake address.');
   const schedule = r.about.match(/(?:Published hours \/ frequency|Office hours|Intake hours|Walk-in hours|Hours|Service hours):\s+(.{3,99}?)(?:\. (?=[A-Z][a-z])|$)/);
-  const hours = note.hours || (schedule && /(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|24\/7|appointment|walk-in)/i.test(schedule[1]) && !/unknown|unverified|not confirmed|unconfirmed/i.test(schedule[1]) ? schedule[1].trim() :
-    isOxford(r) && house ? 'Call the house to arrange an interview.' : 'Call for hours and appointment times.');
-  const bring = note.bring || (r.family ? 'Ask what documents you and each child need.' : 'Ask what ID or paperwork you need.');
+  const hours = note.hours || (privateLocation ? 'Call an advocate first to arrange safe intake.' : '') || (schedule && /(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|24\/7|appointment|walk-in)/i.test(schedule[1]) && !/unknown|unverified|not confirmed|unconfirmed/i.test(schedule[1]) ? schedule[1].trim() :
+    isOxford(r) && house ? 'Call the house to arrange an interview.' : 'Call to confirm intake hours and appointments.');
+  const bring = note.bring || (privateLocation ? 'Ask an advocate what is safe to take. Leave without paperwork if necessary.' :
+    r.family ? 'Ask what documents you and each child need.' : 'Ask which documents to take.');
   return [
-    ['Phone', r.phone || 'No number listed. Check the listing for other contacts.'],
+    ['Phone', note.phone || r.phone || 'No number listed. Check the listing for other contacts.'],
     ['Address', address],
     ['Intake', hours],
     ['What to bring', bring]
   ];
 }
-function visitMarkup(r){
-  return visitInfo(r).map(([label,value]) => `<div><b>${label}</b> · ${esc(value)}</div>`).join('');
+function visitMarkup(r, print = false){
+  return visitInfo(r).map(([label,value]) => {
+    const phone = label === 'Phone' && !print && firstPhone({phone:value});
+    const field = phone ? `<a href="${telHref(phone)}">${esc(value)}</a>` : esc(value);
+    return `<div><b>${label}</b> · ${field}</div>`;
+  }).join('') + visitSources(r, print);
 }
 function listText(rows){
   const out = ['My Cell to Sunrise list', 'Call before traveling. Confirm intake and documents.'];
@@ -1458,7 +1857,7 @@ function listText(rows){
     out.push('', (i+1) + '. ' + r.name + ' (' + r.area + ')');
     for (const [label,value] of visitInfo(r)) out.push(label + ': ' + value);
     if (r.family) out.push(r.family);
-    if (r.callNote) out.push(r.callNote);
+    if (r.callNote && !confidentialSites.has(r.id)) out.push(r.callNote);
     if (r.email) out.push(r.email.split(';')[0].trim());
     if (r.decide.housing) out.push('Takes women: ' + r.decide.women[1] + '\nMove-in cost: ' + r.decide.cost[1] + ' · Beds: ' + r.decide.avail[1]);
     else if (r.prices.length) out.push('Listed cost: ' + r.prices.join(', '));
@@ -1470,7 +1869,7 @@ const savedRows = () => DATA.filter(r => saved.has(r.id));
 $('#copyList').addEventListener('click', () => copyText(listText(savedRows()), 'Your list'));
 $('#printList').addEventListener('click', () => {
   const rows = savedRows(), pv = $('#printView'); if (pv.parentNode !== document.body) document.body.appendChild(pv);
-  pv.innerHTML = `<h1>My Cell to Sunrise list</h1><p>${esc(new Date().toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}))} · Prices and beds change. Confirm before sending money.</p>` +
+  pv.innerHTML = `<h1>My Cell to Sunrise list</h1><p>${esc(new Date().toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}))} · Call before traveling to confirm hours, openings and costs.</p>` +
     rows.map((r,i) => { const x = r.decide; return `<div class="pv"><b>${i+1}. ${esc(r.name)}</b> (${esc(r.area)})
       ${visitMarkup(r)}
       ${r.email ? `<div>Email: ${esc(r.email.split(';')[0].trim())}</div>` : ''}
