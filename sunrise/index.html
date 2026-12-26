@@ -569,6 +569,7 @@ section[role=tabpanel]{scroll-margin-top:70px}
     <div class="needs" id="needs">
       <a class="guided-primary" href="#tonight" data-route="tonight">A place to stay tonight →</a>
       <a href="#housing" data-route="housing">Housing</a>
+      <a href="../florida-housing-after-prison/">Florida housing after prison</a>
       <a href="#food" data-route="food">Food &amp; essentials</a>
       <a href="#clothing" data-route="clothing">Release-day clothes</a>
       <a href="#transport" data-route="transport">Bus passes &amp; rides</a>
@@ -3378,6 +3379,7 @@ function readRoute(){
   const [page, query] = location.hash.slice(1).split('?');
   const params = new URLSearchParams(query);
   const county = params.get('county') || '';
+  if (page === 'plan'){ startQuestionnaire(); return; }
   if (SECTIONS.some(x => x.id === page) || page === 'tonight'){
     goToNeed(page, FL_COUNTIES.has(county) || county === 'Statewide' ? county : '');
     return;

@@ -45,6 +45,29 @@ footer{background:var(--ink);color:var(--cream);display:flex;justify-content:spa
 .sunrise-callout-copy h2{max-width:8ch;margin:.6rem 0 1.2rem;font-size:clamp(3rem,6vw,6.3rem);line-height:.88;letter-spacing:-.06em}
 .sunrise-callout-copy p{max-width:40rem;font:1.15rem/1.65 Georgia,serif}
 .sunrise-link{margin-top:1rem;background:#c6765b}
+.housing-guide {width:min(940px, 100%); margin:auto; padding:clamp(2rem,6vw,5rem) 1.25rem; font:1.18rem/1.58 Georgia,serif}
+.housing-guide h1,.housing-guide h2,.housing-guide h3 {font-family:Inter,sans-serif; letter-spacing:-.045em; line-height:1.04; margin:0 0 1rem}
+.housing-guide h1 {font-size:clamp(2.45rem,6.2vw,5.35rem); max-width:19ch}
+.housing-guide h1 em {font-family:Georgia,serif; font-weight:400;color:var(--teal-dark)}
+.housing-guide h2 {font-size:clamp(1.85rem,4vw,2.8rem)}
+.housing-guide h3 {font-size:1.45rem}
+.housing-guide > section {margin-top:clamp(2.4rem,5vw,4rem)}
+.housing-guide p,.housing-guide ul {max-width:68ch}
+.housing-guide li {margin:.6rem 0}
+.housing-guide a:not(.button-link) {text-decoration:underline; text-underline-offset:.18em; color:var(--teal-dark); font-weight:700}
+.housing-guide .button-link {font:700 1rem/1.35 Inter,sans-serif; text-align:center; white-space:normal}
+.housing-guide .housing-now,.housing-guide .housing-next {padding:clamp(1.2rem,4vw,2.5rem); background:var(--teal); border:2px solid var(--ink)}
+.housing-guide .housing-now a:not(.button-link) {color:var(--ink)}
+.housing-programs {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:1.75rem;margin:2rem 0}
+.housing-programs section {border-top:2px solid var(--ink);display:flex;flex-direction:column;align-items:flex-start}
+.housing-programs .eyebrow {margin:1.2rem 0 .8rem}
+.housing-programs h3 {margin:0}
+.housing-programs a[href^="tel:"] {margin-top:auto; font:700 1.1rem/1.6 Inter,sans-serif}
+.housing-guide blockquote {border-left:5px solid var(--teal);padding-left:1.2rem;margin:1.5rem 0;font:italic 1.45rem/1.5 Georgia,serif}
+.housing-guide .housing-next {background:var(--teal-dark);color:var(--cream)}
+.housing-next div {display:flex;gap:1rem;flex-wrap:wrap}
+.housing-next .button-link {background:var(--cream);color:var(--ink)}
+.housing-next .button-link:hover {background:var(--teal)}
 
 @media (min-width: 1101px) {
   .site-header:not(.global-header) { min-height: 110px; padding-inline: clamp(1.44rem, 4.8vw, 4.8rem); }

@@ -33,7 +33,7 @@ function list(id, entries, emptyMessage) {
   element(id).replaceChildren(...(items.length ? items : [emptyMessage]));
 }
 
-function drawReport(rows, days) {
+function drawReport(rows, days, clicks) {
   const dates = new Map(rows.map(row => [row.day, row]));
   const today = new Date();
   const historyStart = '2026-11-27';
@@ -79,6 +79,11 @@ function drawReport(rows, days) {
     more.onclick = () => showPages(!all);
   }
   showPages(false);
+  const countClicks = label => clicks.reduce((n, row) => n + (row.label === label ? row.total : 0), 0);
+  list('housing-clicks', [
+    ['Browse local housing', countClicks('directory')],
+    ['Build a reentry plan', countClicks('plan')],
+  ]);
   list('sources', combine(rows, 'sources'), 'No traffic sources in this period.');
   list('lead-types', combine(rows, 'leads'), 'No recorded submissions in this period.');
   element('coverage').textContent = 'Daily totals use UTC. November 27 through December 25, 2026 shows Vercel page views. From December 26, the site counts page loads and returns from FormSubmit in the same tab. These are approximate counts. A submission can also include an update request.';
@@ -98,10 +103,17 @@ export function setupReport(request) {
     status.textContent = 'Loading traffic…';
     try {
       const days = Number(period.value);
-      const rows = await request('/rest/v1/rpc/desk_report', {
-        method: 'POST', body: JSON.stringify({ period_days: days }),
-      });
-      drawReport(rows, days);
+      const today = new Date();
+      const end = today.toISOString().slice(0, 10);
+      today.setUTCDate(today.getUTCDate() - days + 1);
+      const start = today.toISOString().slice(0, 10);
+      const [rows, clicks] = await Promise.all([
+        request('/rest/v1/rpc/desk_report', {
+          method: 'POST', body: JSON.stringify({ period_days: days }),
+        }),
+        request(`/rest/v1/desk_metrics?select=label,total&metric=eq.click&day=gte.${start}&day=lte.${end}`),
+      ]);
+      drawReport(rows, days, clicks);
       results.hidden = false;
     } catch {
       status.textContent = 'Couldn’t load the report. Try Refresh or sign in again.';

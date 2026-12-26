@@ -1,4 +1,4 @@
-import { setupReport } from './report.js';
+import { setupReport } from './report.js?v=6';
 
 const byId = (id) => document.getElementById(id);
 const status = byId('status');

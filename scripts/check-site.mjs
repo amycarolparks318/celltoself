@@ -72,7 +72,7 @@ for (const post of [...localPosts, ...importedData.posts]) {
   catch { failures.push(`${route}: missing social image ${mediaPath}`); }
 }
 const publishedPosts = await readPublishedPosts(importedData.categories);
-const expectedPages = 2 + 6 + importedData.categories.length + importedData.posts.length + localPosts.length + publishedPosts.length;
+const expectedPages = 2 + 7 + importedData.categories.length + importedData.posts.length + localPosts.length + publishedPosts.length;
 if (htmlFiles.length !== expectedPages) failures.push(`Expected ${expectedPages} HTML pages, found ${htmlFiles.length}`);
 
 const storiesHtml = await readFile(path.join(root, 'stories', 'index.html'), 'utf8');
@@ -99,6 +99,12 @@ for (const match of sitemap.matchAll(/<loc>https:\/\/www\.celltoself\.com\/(\d{4
 }
 const sunrise = await readFile(path.join(root, 'sunrise', 'index.html'), 'utf8');
 if (!sunrise.includes('<title>Florida Reentry Resources for Women Leaving Prison | Cell to Sunrise</title>')) failures.push('Missing Sunrise search title.');
+const guide = await readFile(path.join(root, 'florida-housing-after-prison', 'index.html'), 'utf8');
+if (!sitemap.includes('/florida-housing-after-prison/</loc>') ||
+    !home.includes('florida-housing-after-prison/') || !sunrise.includes('florida-housing-after-prison/') ||
+    !guide.includes('href="../sunrise/#housing" data-housing-click="directory"') ||
+    !guide.includes('href="../sunrise/#plan" data-housing-click="plan"') ||
+    guide.includes('{{') || !sunrise.includes("page === 'plan'")) failures.push('Housing guide: check routes, links and tracking.');
 const orderedCards = [...storiesHtml.matchAll(/data-reading-order="(\d+)"/g)].map((match) => Number(match[1])).sort((a, b) => a - b);
 if (!storiesHtml.includes('data-filter="reading-order"')) failures.push('Stories page: missing Read in Order control');
 const expectedOrderedStories = 25 + localPosts.length + publishedPosts.length;

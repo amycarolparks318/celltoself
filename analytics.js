@@ -50,6 +50,10 @@ function recordActivity() {
       }
     } catch { /* Page views work even when storage is blocked. */ }
   }
+  sendActivity(activity);
+}
+
+function sendActivity(activity) {
   fetch('/api/activity', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(activity), referrerPolicy: 'origin', credentials: 'omit', keepalive: true,
@@ -58,4 +62,9 @@ function recordActivity() {
 
 if (['www.celltoself.com', 'celltoself.com'].includes(location.hostname) && !navigator.webdriver) {
   recordActivity();
+  document.querySelectorAll('a[data-housing-click]').forEach(link => {
+    link.addEventListener('click', () => {
+      sendActivity({ path: location.pathname.replace(/index\.html$/, ''), click: link.dataset.housingClick });
+    });
+  });
 }

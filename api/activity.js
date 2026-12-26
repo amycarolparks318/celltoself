@@ -17,8 +17,11 @@ export default async function handler(req, res) {
       /bot|spider|crawler|headless|preview|lighthouse/i.test(req.headers['user-agent'] || '')) {
     return res.status(403).end();
   }
-  const { path, source, lead = null, updates = false } = req.body ?? {};
-  if (!pages.has(path) || !sources.has(source) || typeof updates !== 'boolean' ||
+  const { path, source, lead = null, updates = false, click } = req.body ?? {};
+  const isClick = click !== undefined;
+  if (isClick && (path !== '/florida-housing-after-prison/' || !['directory', 'plan'].includes(click) ||
+      source !== undefined || lead !== null || updates !== false)) return res.status(400).end();
+  if (!pages.has(path) || (!isClick && !sources.has(source)) || typeof updates !== 'boolean' ||
       (lead !== null && (!kinds.has(lead) || path !== '/stay-connected/')) ||
       (updates && !lead)) return res.status(400).end();
 
@@ -26,14 +29,17 @@ export default async function handler(req, res) {
   const key = SUPABASE_SECRET_KEY || SUPABASE_SERVICE_ROLE_KEY;
   if (!SUPABASE_URL || !key) return res.status(503).end();
   try {
-    const result = await fetch(new URL('/rest/v1/rpc/count_desk_activity', SUPABASE_URL), {
+    const rpc = isClick ? 'count_housing_click' : 'count_desk_activity';
+    const payload = isClick ? { action_name: click }
+      : { page_path: path, source_group: source, lead_kind: lead, wants_updates: updates };
+    const result = await fetch(new URL('/rest/v1/rpc/' + rpc, SUPABASE_URL), {
       method: 'POST',
       headers: {
         apikey: key,
         ...(key.startsWith('sb_secret_') ? {} : { Authorization: `Bearer ${key}` }),
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ page_path: path, source_group: source, lead_kind: lead, wants_updates: updates }),
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(5000),
     });
     return res.status(result.ok ? 204 : 503).end();
