@@ -5,6 +5,6 @@
   "scripts": {
     "import:wordpress": "node scripts/import-wordpress.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node scripts/check-site.mjs"
+    "test": "node scripts/check-site.mjs && node scripts/check-activity.mjs"
   }
 }

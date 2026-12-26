@@ -1,3 +1,5 @@
+import { setupReport } from './report.js';
+
 const byId = (id) => document.getElementById(id);
 const status = byId('status');
 const login = byId('login');
@@ -130,6 +132,7 @@ submit(login, async () => {
   }
   login.hidden = true;
   workspace.hidden = false;
+  setupReport(request);
   byId('logout').hidden = false;
   byId('new-entry').focus();
 });

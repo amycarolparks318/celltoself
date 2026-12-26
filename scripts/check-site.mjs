@@ -3,7 +3,7 @@ import path from 'node:path';
 import { readPublishedPosts } from './published-posts.mjs';
 
 const root = process.cwd();
-const ignored = new Set(['.git', 'node_modules', 'content', 'scripts', 'sunrise']); // sunrise/ is the standalone Cell to Sunrise app
+const ignored = new Set(['.git', 'node_modules', 'content', 'scripts', 'sunrise', 'tmp', '.docx-render', '.codex-attachments']);
 const htmlFiles = [];
 
 async function walk(directory) {
@@ -66,6 +66,15 @@ const expectedPages = 2 + 6 + importedData.categories.length + importedData.post
 if (htmlFiles.length !== expectedPages) failures.push(`Expected ${expectedPages} HTML pages, found ${htmlFiles.length}`);
 
 const storiesHtml = await readFile(path.join(root, 'stories', 'index.html'), 'utf8');
+const sitemap = await readFile(path.join(root, 'sitemap.xml'), 'utf8');
+if (!sitemap.includes('<loc>https://www.celltoself.com/stories/</loc>') ||
+    !storiesHtml.includes('rel="canonical" href="https://www.celltoself.com/stories/"') ||
+    /name="robots"[^>]*noindex/i.test(storiesHtml)) failures.push('Stories: check crawlability and sitemap.');
+for (const match of sitemap.matchAll(/<loc>https:\/\/www\.celltoself\.com\/(\d{4}\/[^<]+\/)<\/loc>/g)) {
+  if (!storiesHtml.includes(`href="../${match[1]}"`)) failures.push(`Stories: missing link to ${match[1]}`);
+}
+const sunrise = await readFile(path.join(root, 'sunrise', 'index.html'), 'utf8');
+if (!sunrise.includes('<title>Florida Reentry Resources for Women Leaving Prison | Cell to Sunrise</title>')) failures.push('Missing Sunrise search title.');
 const orderedCards = [...storiesHtml.matchAll(/data-reading-order="(\d+)"/g)].map((match) => Number(match[1])).sort((a, b) => a - b);
 if (!storiesHtml.includes('data-filter="reading-order"')) failures.push('Stories page: missing Read in Order control');
 const expectedOrderedStories = 25 + localPosts.length + publishedPosts.length;
