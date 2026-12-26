@@ -107,6 +107,12 @@ for (const slug of ['hey-thats-mine', 'sometimes-home-was-hayley', 'nothing-exci
   }
 }
 readingOrder.push(...publishedPosts.slice().reverse());
+// Keep new letters in date order alongside the manually ordered archive.
+for (const post of localPosts) {
+  if (visitedRoutes.has(postRoute(post))) continue;
+  const next = readingOrder.findIndex(item => item.date > post.date);
+  readingOrder.splice(next < 0 ? readingOrder.length : next, 0, post);
+}
 const readingOrderIndex = new Map(readingOrder.map((post, index) => [postRoute(post), index]));
 
 function cleanArticle(html, prefix = '../') {
@@ -190,7 +196,8 @@ function layout({ route = '', title, description, active, body, socialImage, soc
 
 function storyCard(post, prefix, index = 0, hidden = false) {
   const cat = category(post);
-  const description = strip(post.excerpt || post.content).slice(0, 180).replace(/\s+\S*$/, '') + '…';
+  const summary = strip(post.excerpt || post.content);
+  const description = post.excerpt && summary.length <= 180 ? summary : summary.slice(0, 180).replace(/\s+\S*$/, '') + '…';
   const orderIndex = readingOrderIndex.get(postRoute(post));
   return `<article class="archive-card${hidden ? ' is-older-story' : ''}" data-category="${cat.slug}" data-categories="${post.categories.map(({ slug }) => esc(slug)).join(' ')}" data-default-order="${index}" data-reading-order="${orderIndex ?? ''}"${hidden ? ' hidden' : ''}>
     ${post.featuredImage ? `<a class="archive-card-image" href="${prefix}${postRoute(post)}/" aria-label="Read ${esc(post.title)}"><img src="${localMediaUrl(post.featuredImage, prefix)}" alt="" loading="lazy"></a>` : `<div class="card-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</div>`}
