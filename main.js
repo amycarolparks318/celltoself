@@ -57,7 +57,7 @@ filterButtons.forEach((button) => button.addEventListener('click', () => {
     if (show) visible += 1;
   });
   if (archiveNote) archiveNote.textContent = readingInOrder
-    ? `${visible} connected stories, beginning with the first post.`
+    ? `${visible} connected stories in order. Choose All to see every post.`
     : filter === 'all' ? 'Newest stories first.' : `${visible} stories in this category.`;
   if (noResults) noResults.hidden = visible > 0;
 }));
@@ -87,8 +87,6 @@ if (contactForm && /^\d{1,6}$/.test(listingId)) {
 const commentPost = contactParams.get('post')?.trim().slice(0, 160);
 const wantsUpdates = contactParams.get('subscribe') === '1';
 const subscriptionCheckbox = contactForm?.querySelector('#contact-subscribe');
-const subscriptionLabel = subscriptionCheckbox?.closest('label')?.querySelector('span');
-if (subscriptionLabel) subscriptionLabel.textContent = 'Yes, email me when Amy publishes a new blog.';
 if (contactForm && commentPost) {
   const subject = contactForm.querySelector('input[name="_subject"]');
   if (subject) subject.value = `Comment on “${commentPost}”`;
@@ -107,25 +105,17 @@ if (contactForm && wantsUpdates) {
   const message = contactForm.querySelector('#contact-message');
   const submit = contactForm.querySelector('button[type="submit"]');
   if (subject) subject.value = 'New Cell to Self blog update signup';
-  if (subscriptionCheckbox) subscriptionCheckbox.checked = true;
+  if (subscriptionCheckbox) {
+    subscriptionCheckbox.checked = true;
+    subscriptionCheckbox.required = true;
+  }
   if (message && !message.value) message.value = 'Please add me to the Cell to Self new blog update list.';
-  if (submit) submit.textContent = 'Sign up for updates';
+  if (submit) submit.textContent = 'Send my request to Amy';
   const context = document.createElement('p');
   context.className = 'comment-context';
-  context.textContent = 'Enter your email below to hear when Amy publishes a new blog.';
+  context.textContent = 'Enter your email to ask Amy to add you to her list. Your request goes directly to her inbox.';
   contactForm.before(context);
 }
-document.querySelectorAll('.story-page .article-response .article-comment-button').forEach((commentButton) => {
-  const updatesButton = document.createElement('a');
-  updatesButton.className = 'button-link article-updates-button';
-  updatesButton.href = '/stay-connected/?subscribe=1#contact-form';
-  updatesButton.textContent = 'Get new blog updates';
-  commentButton.after(updatesButton);
-});
-const articleResponseNote = document.querySelector('.story-page .article-response small');
-if (articleResponseNote) articleResponseNote.textContent = 'Comments go privately to Amy. Update signups are never shown publicly.';
-const articleSubscribeCopy = document.querySelector('.story-page .article-subscribe > p:not(.eyebrow)');
-if (articleSubscribeCopy) articleSubscribeCopy.textContent = 'Sign up above for new-blog updates, or explore the complete archive.';
 const storyShare = document.querySelector('.story-share');
 const storyUrl = document.querySelector('link[rel="canonical"]')?.href;
 if (storyShare && storyUrl) {
@@ -160,6 +150,7 @@ if (storyShare && storyUrl) {
 }
 if (contactForm && formSuccess && contactParams.get('sent') === '1') {
   formSuccess.hidden = false;
+  document.querySelectorAll('.comment-context').forEach(note => note.hidden = true);
   contactForm.hidden = true;
   formSuccess.focus?.();
   window.history.replaceState({}, '', window.location.pathname);

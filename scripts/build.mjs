@@ -10,6 +10,8 @@ const data = { ...importedData, posts: [...publishedPosts, ...localPosts, ...imp
 const siteOrigin = 'https://www.celltoself.com';
 const canonicalUrlFor = (route) => `${siteOrigin}/${route ? `${route}/` : ''}`;
 const sitemapRoutes = new Set(['', 'sunrise']);
+// The old category URL remains available for bookmarks.
+const canonicalRoute = route => route === 'category/dear-prison-pals' ? 'dear-prison-pals' : route;
 const reentryNotes = {
   'dear-prison-pals-im-building-something-new': 'Explore the planning tool and resource directory for women coming home from prison.',
   'one-month-out-and-apparently-employable': 'If you’re preparing to come home, find help with employment and other early reentry needs.',
@@ -117,6 +119,7 @@ const readingOrderIndex = new Map(readingOrder.map((post, index) => [postRoute(p
 
 function cleanArticle(html, prefix = '../') {
   return html
+    .replace(/<img\b[^>]*src="https:\/\/[^"]*fonts\.gstatic\.com[^"]*"[^>]*alt="([^"]+)"[^>]*>/gi, '$1')
     .replace(/<div class="wp-block-buttons[\s\S]*$/i, '')
     .replace(/\s(?:srcset|sizes|data-[\w-]+)="[^"]*"/g, '')
     .replace(/https:\/\/(?:i0\.wp\.com\/)?celltoself\.com\/wp-content\/uploads\/([^"'<\s?]+)(?:\?[^"'<\s]*)?/gi, (_, mediaPath) => `${prefix}assets/media/${preferredMediaPath(mediaPath)}`)
@@ -128,6 +131,13 @@ function cleanArticle(html, prefix = '../') {
 }
 
 function linkStoryImage(src, image) {
+  // Notebook scans keep the original resolution when opened.
+  if (src.includes('/second-chance-') && src.endsWith('.webp')) {
+    const base = src.slice(0, -5);
+    const original = ['.png', '.jpg'].map(ext => base + ext)
+      .find(file => existsSync(file.replace(/^(?:\.\.\/)+/, '')));
+    if (original) src = original;
+  }
   return `<a class="story-image-link" href="${src}" target="_blank" rel="noopener" aria-label="Open full-size image in a new tab" title="Open full-size image">${image}</a>`;
 }
 
@@ -189,32 +199,53 @@ function footer(prefix) {
 function layout({ route = '', title, description, active, body, socialImage, socialImageAlt }) {
   const prefix = prefixFor(route);
   const pageTitle = `${title} — Cell to Self`;
-  const canonicalUrl = canonicalUrlFor(route);
-  const socialTags = socialImage ? `<meta property="og:title" content="${esc(pageTitle)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="article"><meta property="og:url" content="${esc(canonicalUrl)}"><meta property="og:site_name" content="Cell to Self"><meta property="og:image" content="${esc(socialImage)}"><meta property="og:image:alt" content="${esc(socialImageAlt)}"><meta property="og:image:type" content="image/jpeg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(pageTitle)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(socialImage)}"><meta name="twitter:image:alt" content="${esc(socialImageAlt)}">` : '';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${esc(description)}"><meta name="theme-color" content="#11100e"><link rel="canonical" href="${esc(canonicalUrl)}">${socialTags}<link rel="icon" type="image/png" href="${prefix}assets/images/amy-favicon.png"><title>${esc(pageTitle)}</title><link rel="stylesheet" href="${prefix}styles.css?v=20261123-1"></head><body id="top">${header(prefix, active)}<main id="main-content">${body}</main>${footer(prefix)}<script src="${prefix}main.js?v=20261123-1"></script><script defer src="${prefix}analytics.js"></script></body></html>`;
+  const canonicalUrl = canonicalUrlFor(canonicalRoute(route));
+  const isArticle = /^\d{4}\//.test(route);
+  socialImage ||= `${siteOrigin}/assets/images/og-horizontal-logo.png`;
+  socialImageAlt ||= 'Cell to Self';
+  const socialTags = `<meta property="og:title" content="${esc(pageTitle)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="${isArticle ? 'article' : 'website'}"><meta property="og:url" content="${esc(canonicalUrl)}"><meta property="og:site_name" content="Cell to Self"><meta property="og:image" content="${esc(socialImage)}"><meta property="og:image:alt" content="${esc(socialImageAlt)}"><meta property="og:image:type" content="${socialImage.endsWith('.png') ? 'image/png' : 'image/jpeg'}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(pageTitle)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(socialImage)}"><meta name="twitter:image:alt" content="${esc(socialImageAlt)}">`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${esc(description)}"><meta name="theme-color" content="#11100e"><link rel="canonical" href="${esc(canonicalUrl)}">${socialTags}<link rel="icon" type="image/png" href="${prefix}assets/images/amy-favicon.png"><title>${esc(pageTitle)}</title><link rel="stylesheet" href="${prefix}styles.css?v=20261226-2"></head><body id="top">${header(prefix, active)}<main id="main-content">${body}</main>${footer(prefix)}<script src="${prefix}main.js?v=20261226-2"></script><script defer src="${prefix}analytics.js"></script></body></html>`;
+}
+
+function archiveImage(post, prefix) {
+  const image = localMediaUrl(post.featuredImage, prefix);
+  if (!image.startsWith(prefix + 'assets/media/')) return image;
+  const small = image.replace(/\.[a-z]+$/i, '.card.webp');
+  return existsSync(small.slice(prefix.length)) ? small : image;
 }
 
 function storyCard(post, prefix, index = 0, hidden = false) {
   const cat = category(post);
+  const graphic = post.featuredImage && (post.slug === 'look-at-me' || /\.png(?:\?|$)/i.test(post.featuredImage));
   const summary = strip(post.excerpt || post.content);
   const description = post.excerpt && summary.length <= 180 ? summary : summary.slice(0, 180).replace(/\s+\S*$/, '') + '…';
   const orderIndex = readingOrderIndex.get(postRoute(post));
   return `<article class="archive-card${hidden ? ' is-older-story' : ''}" data-category="${cat.slug}" data-categories="${post.categories.map(({ slug }) => esc(slug)).join(' ')}" data-default-order="${index}" data-reading-order="${orderIndex ?? ''}"${hidden ? ' hidden' : ''}>
-    ${post.featuredImage ? `<a class="archive-card-image" href="${prefix}${postRoute(post)}/" aria-label="Read ${esc(post.title)}"><img src="${localMediaUrl(post.featuredImage, prefix)}" alt="" loading="lazy"></a>` : `<div class="card-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</div>`}
+    ${post.featuredImage ? `<a class="archive-card-image${graphic ? ' archive-card-image--graphic' : ''}" href="${prefix}${postRoute(post)}/" aria-label="Read ${esc(post.title)}"><img src="${archiveImage(post, prefix)}" alt="" loading="lazy"></a>` : `<div class="card-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</div>`}
     <div class="archive-card-copy"><p class="story-meta"><span>${esc(cat.name)}</span>${writtenTimeline(post)}</p><h2><a href="${prefix}${postRoute(post)}/">${esc(post.title)}</a></h2><p>${esc(description)}</p><a class="text-link" href="${prefix}${postRoute(post)}/">Read Story</a></div>
   </article>`;
 }
 
 async function save(route, html) {
-  sitemapRoutes.add(route);
+  sitemapRoutes.add(canonicalRoute(route));
   const directory = route ? path.join(route) : '.';
   await mkdir(directory, { recursive: true });
   await writeFile(path.join(directory, 'index.html'), html, 'utf8');
 }
 
 const storiesBody = `<section class="page-hero page-hero--stories"><p class="eyebrow">The complete archive</p><h1>Stories,<br><em>still unfolding.</em></h1><p>Browse real life after prison as it happens—messy, funny, painful, hopeful, and free.</p></section>
-<section class="archive-section" aria-labelledby="all-stories"><div class="archive-toolbar"><div><h2 id="all-stories">All Stories</h2><p class="archive-mode-note" data-archive-note>Newest stories first.</p></div><div class="filters" role="group" aria-label="Filter and order stories"><button class="is-active" data-filter="all" aria-pressed="true">All</button>${data.categories.map((cat) => `<button data-filter="${cat.slug}" aria-pressed="false">${esc(cat.name)}</button>`).join('')}<button class="reading-order-button" data-filter="reading-order" aria-pressed="false">Read in Order</button></div></div><div class="archive-grid">${data.posts.map((post, index) => storyCard(post, '../', index)).join('')}</div><p class="no-results" hidden>No stories are in this category yet.</p></section>`;
+<section class="archive-section" aria-labelledby="all-stories"><div class="archive-toolbar"><div><h2 id="all-stories">All Stories</h2><p class="archive-mode-note" data-archive-note>Newest stories first. Read in Order follows the connected series.</p></div><div class="filters" role="group" aria-label="Filter and order stories"><button class="is-active" data-filter="all" aria-pressed="true">All</button>${data.categories.map((cat) => `<button data-filter="${cat.slug}" aria-pressed="false">${esc(cat.name)}</button>`).join('')}<button class="reading-order-button" data-filter="reading-order" aria-pressed="false">Read in Order</button></div></div><div class="archive-grid">${data.posts.map((post, index) => storyCard(post, '../', index)).join('')}</div><p class="no-results" hidden>No stories are in this category yet.</p></section>`;
 await save('stories', layout({ route: 'stories', title: 'Stories About Life After Prison', description: 'Read Amy Parks’s stories about life after prison, including reentry, work, identity, healing, letters to friends still inside, and poems written in prison.', active: 'stories', body: storiesBody }));
+
+// Update the home link from published content on each build, including scheduled posts.
+const latest = data.posts.reduce((current, post) =>
+  post.date.slice(0, 10) > current.date.slice(0, 10) ? post : current);
+const homepage = await readFile('index.html', 'utf8');
+const latestLink =
+  `<a class="latest-story" href="./${postRoute(latest)}/"><span>Latest story</span><strong>${esc(latest.title)}</strong><span aria-hidden="true">→</span></a>`;
+const latestSlot = /<!-- latest-story -->[\s\S]*?<!-- end-latest -->/;
+if (!latestSlot.test(homepage)) throw new Error('Missing homepage story slot');
+await writeFile('index.html', homepage.replace(latestSlot, () => `<!-- latest-story -->${latestLink}<!-- end-latest -->`));
 
 const pals = data.posts.filter((post) => category(post).slug === 'dear-prison-pals');
 const palsBody = `<section class="page-hero page-hero--pals"><p class="eyebrow">Letters to the women still inside</p><h1>Dear Prison<br><em>Pals,</em></h1><p>Actual letters about debit cards, probation, men, meetings, peanut butter Snickers, work, God, and everything freedom forgot to explain.</p></section><section class="archive-section"><div class="archive-toolbar"><div><p class="eyebrow">Every installment</p><h2>The letter archive</h2></div><p>${pals.length} letters and counting.</p></div><div class="archive-grid">${pals.map((post, index) => storyCard(post, '../', index, index >= 8)).join('')}</div>${pals.length > 8 ? '<button class="button-link load-more" type="button" data-load-more>Load Older Letters</button>' : ''}</section>`;
@@ -232,7 +263,7 @@ await save('start-here', layout({ route: 'start-here', title: 'Start Here', desc
 const aboutBody = await readFile('content/about.html', 'utf8');
 await save('about', layout({ route: 'about', title: 'About Amy', description: 'Meet Amy Parks, the writer behind Cell to Self, a first-person account of coming home from prison and rebuilding a life in real time.', active: 'about', body: aboutBody }));
 
-const connectBody = `<section class="page-hero"><p class="eyebrow">Keep reading</p><h1>Stay<br><em>connected.</em></h1><p>Send a note or ask to hear when something new is published.</p></section><section class="connection-page contact-layout"><div><p class="eyebrow">Contact Amy</p><h2>Say hello.</h2><p>Questions, stories, speaking inquiries, support, or just a note from one human figuring it out to another.</p><p class="form-success" data-form-success hidden role="status">Thanks for reaching out. Your message has been sent to Amy.</p><form id="contact-form" class="contact-form" data-contact-form action="https://formsubmit.co/amycarolparks318@gmail.com" method="post"><input type="hidden" name="_subject" value="New Cell to Self website message"><input type="hidden" name="_template" value="table"><input type="hidden" name="_next" value="https://www.celltoself.com/stay-connected/?sent=1"><input class="form-honeypot" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true"><label for="contact-name">Name</label><input id="contact-name" name="name" type="text" autocomplete="name"><label for="contact-phone">Phone number <span>(optional)</span></label><input id="contact-phone" name="phone" type="tel" autocomplete="tel"><label for="contact-email">Email <span>(required)</span></label><input id="contact-email" name="email" type="email" autocomplete="email" required><label for="contact-message">Message</label><textarea id="contact-message" name="message" rows="7" required></textarea><label class="checkbox-label" for="contact-subscribe"><input id="contact-subscribe" name="subscribe" type="checkbox" value="Yes"><span>Yes, tell Amy I’d like to subscribe when email updates become available.</span></label><button class="button-link" type="submit">Send Message</button></form></div><aside class="connection-options"><a class="text-link" href="../stories/">Explore All Stories</a></aside></section>`;
+const connectBody = `<section class="page-hero"><p class="eyebrow">Keep reading</p><h1>Stay<br><em>connected.</em></h1><p>Send a note or ask Amy to add you to her email list.</p></section><section class="connection-page contact-layout"><div><p class="eyebrow">Contact Amy</p><h2>Say hello.</h2><p>Questions, stories, speaking inquiries, support, or just a note from one human figuring it out to another.</p><p class="form-success" data-form-success hidden role="status" tabindex="-1">Thank you! Your message is on its way to Amy. <a href="./">Send another note</a></p><form id="contact-form" class="contact-form" data-contact-form action="https://formsubmit.co/amycarolparks318@gmail.com" method="post"><input type="hidden" name="_subject" value="New Cell to Self website message"><input type="hidden" name="_template" value="table"><input type="hidden" name="_next" value="https://www.celltoself.com/stay-connected/?sent=1"><input class="form-honeypot" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true"><label for="contact-name">Name</label><input id="contact-name" name="name" type="text" autocomplete="name"><label for="contact-phone">Phone number <span>(optional)</span></label><input id="contact-phone" name="phone" type="tel" autocomplete="tel"><label for="contact-email">Email <span>(required)</span></label><input id="contact-email" name="email" type="email" autocomplete="email" required><label for="contact-message">Message</label><textarea id="contact-message" name="message" rows="7" required></textarea><label class="checkbox-label" for="contact-subscribe"><input id="contact-subscribe" name="subscribe" type="checkbox" value="Yes"><span>Yes, please add me to Amy’s email list for new posts.</span></label><button class="button-link" type="submit">Send Message</button></form></div><aside class="connection-options"><a class="text-link" href="../stories/">Explore All Stories</a></aside></section>`;
 const finishedConnectBody = connectBody.replace('<h2>Find Cell to Self</h2>', '');
 await save('stay-connected', layout({ route: 'stay-connected', title: 'Stay Connected', description: 'Ways to stay connected with Cell to Self.', active: 'connect', body: finishedConnectBody }));
 
@@ -255,7 +286,7 @@ for (let index = 0; index < data.posts.length; index += 1) {
     ? `<p>${esc(reentryNote)} <a href="${prefix}sunrise/">Explore Cell to Sunrise reentry resources</a>.</p>`
     : '';
   const commentUrl = `${prefix}stay-connected/?post=${encodeURIComponent(strip(post.title))}#contact-form`;
-  const body = `<article class="${storyClasses.join(' ')}"><header class="article-header"><a class="back-link" href="${prefix}stories/">Back to Stories</a><p class="story-meta"><a href="${prefix}category/${cat.slug}/">${esc(cat.name)}</a>${writtenTimeline(post)}</p><h1>${esc(post.title)}</h1>${post.featuredImage ? linkStoryImage(localMediaUrl(post.featuredImage, prefix), `<img class="article-featured" src="${localMediaUrl(post.featuredImage, prefix)}" alt="${esc(post.featuredImageAlt || decode(post.title))}">`) : ''}</header><div class="article-content">${writtenTimelineOverrides[post.slug] ? `<p class="story-timeline-intro">${writtenTimelineLabel(post)}</p>` : ''}${cleanArticle(post.content, prefix)}${reentryLink}</div><nav class="story-pagination" aria-label="Story navigation">${previous ? `<a href="${prefix}${postRoute(previous)}/"><span>Previous Story</span><strong>${esc(previous.title)}</strong></a>` : '<span></span>'}${next ? `<a href="${prefix}${postRoute(next)}/"><span>Next Story</span><strong>${esc(next.title)}</strong></a>` : '<span></span>'}</nav>${shareStory(post, route)}<aside class="article-response" aria-label="Respond to this story"><p>Have a thought about this story?</p><a class="button-link article-comment-button" href="${commentUrl}">Send Amy a quick comment</a><small>Your message goes privately to Amy.</small></aside><section class="article-subscribe"><p class="eyebrow">The story is still unfolding</p><h2>Stay connected.</h2><p>Email subscription is coming soon. Until then, explore the complete archive.</p><a class="button-link" href="${prefix}stories/">Explore All Stories</a></section></article>`;
+  const body = `<article class="${storyClasses.join(' ')}"><header class="article-header"><a class="back-link" href="${prefix}stories/">Back to Stories</a><p class="story-meta"><a href="${prefix}${canonicalRoute(`category/${cat.slug}`)}/">${esc(cat.name)}</a>${writtenTimeline(post)}</p><h1>${esc(post.title)}</h1>${post.featuredImage && !post.hideFeaturedImage ? linkStoryImage(localMediaUrl(post.featuredImage, prefix), `<img class="article-featured" src="${localMediaUrl(post.featuredImage, prefix)}" alt="${esc(post.featuredImageAlt || decode(post.title))}">`) : ''}</header><div class="article-content">${writtenTimelineOverrides[post.slug] ? `<p class="story-timeline-intro">${writtenTimelineLabel(post)}</p>` : ''}${cleanArticle(post.content, prefix)}${reentryLink}</div><nav class="story-pagination" aria-label="Story navigation">${previous ? `<a href="${prefix}${postRoute(previous)}/"><span>Previous Story</span><strong>${esc(previous.title)}</strong></a>` : '<span></span>'}${next ? `<a href="${prefix}${postRoute(next)}/"><span>Next Story</span><strong>${esc(next.title)}</strong></a>` : '<span></span>'}</nav>${shareStory(post, route)}<aside class="article-response" aria-label="Respond to this story"><p>Have a thought about this story?</p><a class="button-link article-comment-button" href="${commentUrl}">Send Amy a quick comment</a><a class="button-link article-updates-button" href="${prefix}stay-connected/?subscribe=1#contact-form">Request email updates</a><small>Your comment goes privately to Amy.</small></aside><section class="article-subscribe"><p class="eyebrow">The story is still unfolding</p><h2>Stay connected.</h2><p>Ask Amy for email updates above, or catch up on past stories.</p><a class="button-link" href="${prefix}stories/">Explore All Stories</a></section></article>`;
   const socialImage = post.featuredImage
     ? `https://www.celltoself.com${localMediaUrl(post.featuredImage, '').replace(/\.(?:webp|png)$/i, '.jpg').replace(/^/, '/')}`
     : `${siteOrigin}/assets/images/og-horizontal-logo.png`;

@@ -44,7 +44,8 @@ jobs:
       - name: Build and validate the post
         if: steps.window.outputs.mode
         run: |
-          git apply --3way --index "$RUNNER_TEMP/persevere.patch"
+          # Keep the live story template and its latest-post ordering.
+          git apply --3way --index --exclude=scripts/build.mjs "$RUNNER_TEMP/persevere.patch"
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           const file = 'content/local-posts.json';
@@ -52,6 +53,8 @@ jobs:
           const post = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/persevere.json', 'utf8'));
           if (posts.some(p => p.slug === post.slug)) throw Error('Duplicate story');
           post.id = Math.max(...posts.map(p => p.id)) + 1;
+          // The first panel is the hero. Keep the portrait for the archive and share card.
+          post.hideFeaturedImage = true;
           posts.unshift(post);
           fs.writeFileSync(file, JSON.stringify(posts, null, 2) + '\n');
           JS
@@ -62,6 +65,7 @@ jobs:
           import fs from 'node:fs';
           const route = '2026/12/29/who-im-becoming/';
           const html = fs.readFileSync(route + 'index.html','utf8');
+          if (html.includes('class="article-featured"')) throw Error('Duplicate newsletter cover');
           const panels = html.match(/<a href="https:\/\/perseverenow.org\/donate\/"[^>]*><img[^>]*letter-\d+\.png"/g) || [];
           if (panels.length !== 5 || /@|unsubscribe/i.test(html.split('persevere-original')[1].split('</details>')[0])) throw Error('Check newsletter');
           if (!fs.readFileSync('stories/index.html','utf8').includes(route)) throw Error('Missing listing');

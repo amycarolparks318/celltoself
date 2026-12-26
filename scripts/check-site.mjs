@@ -22,6 +22,16 @@ let linksChecked = 0;
 for (const file of htmlFiles) {
   const html = await readFile(file, 'utf8');
   const relative = path.relative(root, file) || 'index.html';
+  if (!/name="robots"[^>]*noindex/i.test(html)) {
+    const preview = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+    if (!preview || !html.includes('name="twitter:image" content="' + preview + '"')) {
+      failures.push(relative + ': missing or inconsistent share image');
+    } else {
+      const image = new URL(preview);
+      if (image.origin !== 'https://www.celltoself.com') failures.push(relative + ': unexpected preview host');
+      await access(path.join(root, decodeURIComponent(image.pathname)));
+    }
+  }
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
   const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
   if (duplicates.length) failures.push(`${relative}: duplicate IDs (${[...new Set(duplicates)].join(', ')})`);
@@ -67,6 +77,20 @@ if (htmlFiles.length !== expectedPages) failures.push(`Expected ${expectedPages}
 
 const storiesHtml = await readFile(path.join(root, 'stories', 'index.html'), 'utf8');
 const sitemap = await readFile(path.join(root, 'sitemap.xml'), 'utf8');
+const home = await readFile(path.join(root, 'index.html'), 'utf8');
+const posts = [...localPosts, ...importedData.posts, ...publishedPosts];
+const newestDate = posts.map(post => post.date.slice(0, 10)).sort().at(-1);
+const latestPath = home.match(/<a class="latest-story" href="\.\/([^"]+)"/)?.[1];
+if (!posts.some(post => post.date.startsWith(newestDate) &&
+    latestPath === newestDate.replaceAll('-', '/') + '/' + post.slug + '/')) {
+  failures.push('Homepage: latest link must lead to the newest story.');
+}
+const alias = 'category/dear-prison-pals/';
+const letterCategory = await readFile(path.join(root, alias, 'index.html'), 'utf8');
+if (sitemap.includes('/' + alias) || !letterCategory.includes('rel="canonical" href="https://www.celltoself.com/dear-prison-pals/"')) {
+  failures.push('Dear Prison Pals: point search engines to the main letter archive.');
+}
+
 if (!sitemap.includes('<loc>https://www.celltoself.com/stories/</loc>') ||
     !storiesHtml.includes('rel="canonical" href="https://www.celltoself.com/stories/"') ||
     /name="robots"[^>]*noindex/i.test(storiesHtml)) failures.push('Stories: check crawlability and sitemap.');
