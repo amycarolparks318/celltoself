@@ -2,6 +2,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { readPublishedPosts } from './published-posts.mjs';
+import { timeSinceRelease } from '../admin/story-format.js';
 
 const importedData = JSON.parse(await readFile('content/wordpress.json', 'utf8'));
 const localPosts = JSON.parse(await readFile('content/local-posts.json', 'utf8'));
@@ -133,7 +134,6 @@ const postRoute = (post) => `${dateParts(post.date).join('/')}/${post.slug}`;
 const prefixFor = (route = '') => '../'.repeat(route.split('/').filter(Boolean).length) || './';
 const formatDate = (date) => new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${date.slice(0, 10)}T12:00:00Z`));
 const category = (post) => post.categories[0] || { name: 'Stories', slug: 'stories' };
-const releaseDate = new Date('2025-11-14T12:00:00Z');
 const writtenDates = {
   'taptopay': '2025-12-02',
   'one-month-out-and-apparently-employable': '2025-12-19',
@@ -172,15 +172,7 @@ function writtenTimelineLabel(post) {
   if (prisonWrittenSlugs.has(post.slug)) return 'Written in prison';
   if (writtenTimelineOverrides[post.slug]) return writtenTimelineOverrides[post.slug];
   const date = writtenDates[post.slug] || post.date.slice(0, 10);
-  const written = new Date(`${date}T12:00:00Z`);
-  const days = Math.max(0, Math.round((written - releaseDate) / 86400000));
-  if (days < 14) return `${days} day${days === 1 ? '' : 's'} out of prison`;
-  if (days < 30) {
-    const weeks = Math.floor(days / 7);
-    return `${weeks} week${weeks === 1 ? '' : 's'} out of prison`;
-  }
-  const months = Math.max(1, Math.floor(days / 30.4375));
-  return `${months} month${months === 1 ? '' : 's'} out of prison`;
+  return timeSinceRelease(date);
 }
 
 function writtenTimeline(post) {

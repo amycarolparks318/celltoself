@@ -18,7 +18,7 @@
 .desk-bar img { display: block; width: min(42vw, 12rem); height: auto; }
 .desk-main { width: min(68rem, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0; flex: 1; }
 .desk-main:has(.desk-switch[hidden]) { max-width: 29rem; }
-.desk h1 { margin: 0; font: 500 clamp(2.3rem, 6vw, 3.75rem)/1 Georgia, serif; }
+.desk #desk-title { margin: 0; font: 500 clamp(2.3rem, 6vw, 3.75rem)/1 Georgia, serif; }
 .desk h2 { margin: 0; font: 500 1.45rem Georgia, serif; }
 .desk-intro, #empty-entries { color: #535e56; }
 .desk #status:empty { display: none; }
@@ -29,7 +29,44 @@
 .desk-form label { font-weight: 650; margin-top: .45rem; }
 .desk-form fieldset { min-width: 0; margin-top: 1rem; border: 1px solid #dfded4; border-radius: .45rem; }
 .desk-form fieldset label { display: block; }
-.desk-form #publish { justify-self: start; }
+.publication-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: .45rem; }
+.desk .publication-actions #publish { margin: 0; }
+.desk #preview { border-color: #23574e; color: #23574e; font-weight: 700; }
+.desk #preview:hover, .preview-bar button:hover { background: #e8eee8; }
+body:has(#story-preview[open]) { overflow: hidden; }
+#story-preview {
+  width: min(100%, 1180px);
+  max-width: 100%;
+  max-height: 94dvh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+#story-preview::backdrop { background: rgba(17, 16, 14, .65); }
+.preview-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  background: #fffdfa;
+  color: #23574e;
+  border-bottom: 1px solid #dfded4;
+  padding: .7rem clamp(.75rem, 3vw, 2rem);
+}
+.preview-bar button { font-weight: 650; }
+#story-preview .story-page { padding-block: clamp(2rem, 5vw, 4rem); }
+#preview-image { display: block; background: white; }
+@media (max-width: 680px) {
+  #story-preview { height: 100dvh; max-height: 100dvh; }
+  .preview-bar { font-size: .9rem; }
+}
 .desk-form > *, #photo, #photo-alt { min-width: 0; max-width: 100%; }
 #photo-preview { display: block; width: 100%; max-height: 18rem; object-fit: contain; }
 #photo-details { display: grid; gap: .6rem; }

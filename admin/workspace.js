@@ -1,10 +1,13 @@
 import { setupReport } from './report.js?v=6';
+import { formatWriting, timeSinceRelease } from './story-format.js';
 
 const byId = (id) => document.getElementById(id);
 const status = byId('status');
 const login = byId('login');
 const workspace = byId('workspace');
 const editor = byId('editor');
+const storyPreview = byId('story-preview');
+const previewImage = byId('preview-image');
 let config;
 let token;
 let selected;
@@ -62,6 +65,39 @@ async function preparePhoto(file) {
   }
   throw new Error('Please choose a smaller picture. Your writing is still in the editor.');
 }
+
+// Read from the editor so unsaved changes never have to leave this tab.
+byId('preview').addEventListener('click', async () => {
+  const title = byId('title').value.trim() || 'Untitled story';
+  const body = byId('body').value.trim();
+  const series = editor.querySelector('[name="series"]:checked');
+  const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Chicago' }).format(new Date());
+  byId('preview-series').textContent = series?.closest('label').textContent.trim() || 'Stories';
+  byId('preview-timeline').dateTime = date;
+  byId('preview-timeline').textContent = timeSinceRelease(date);
+  byId('preview-title').textContent = title;
+  byId('preview-content').innerHTML = formatWriting(body || 'Your writing will appear here.').content;
+
+  try {
+    const image = await preparePhoto(photo.files[0]);
+    if (image) {
+      previewImage.alt = image.alt || title;
+      previewImage.src = 'data:image/jpeg;base64,' + image.data;
+      previewImage.hidden = false;
+    }
+  } catch (error) {
+    status.textContent = error.message;
+    return;
+  }
+  storyPreview.showModal();
+  storyPreview.scrollTop = 0;
+});
+
+storyPreview.addEventListener('close', () => {
+  previewImage.hidden = true;
+  previewImage.removeAttribute('src');
+  byId('preview-content').replaceChildren();
+});
 
 function edit(entry) {
   clearPhoto();

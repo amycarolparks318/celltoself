@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex">
 <title>Writing desk | Cell to Self</title>
 <link rel="stylesheet" href="../styles.css">
-<link rel="stylesheet" href="./desk.css?v=5">
+<link rel="stylesheet" href="./desk.css?v=6">
 <body class="desk">
 <a class="skip-link" href="#main-content">Skip to writing desk</a>
 <nav class="desk-bar" aria-label="Main navigation">
@@ -112,12 +112,29 @@
           <button id="remove-photo" type="button">Remove picture</button>
         </div>
       </fieldset>
-      <button id="publish" class="button-link" type="submit">Publish draft</button>
+      <div class="publication-actions">
+        <button type="button" id="preview" aria-haspopup="dialog" aria-controls="story-preview">Preview</button>
+        <button id="publish" class="button-link" type="submit">Publish draft</button>
+      </div>
       <a id="published-link" hidden>Open story once Vercel finishes deploying</a>
     </form>
   </section>
 </main>
+<dialog id="story-preview" aria-labelledby="preview-heading">
+  <div class="preview-bar">
+    <strong id="preview-heading">Private preview</strong>
+    <form method="dialog"><button type="submit" autofocus>Back to editing</button></form>
+  </div>
+  <article class="story-page">
+    <header class="article-header">
+      <p class="story-meta"><span id="preview-series"></span><time class="written-timeline" id="preview-timeline"></time></p>
+      <h1 id="preview-title"></h1>
+      <img class="article-featured" id="preview-image" hidden alt="">
+    </header>
+    <div class="article-content" id="preview-content"></div>
+  </article>
+</dialog>
 <footer class="site-footer">Cell to Self</footer>
-<script type="module" src="./workspace.js?v=6"></script>
+<script type="module" src="./workspace.js?v=7"></script>
 </body>
 </html>
