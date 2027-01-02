@@ -345,7 +345,7 @@ function archiveImage(post, prefix) {
 
 function storyCard(post, prefix, index = 0, hidden = false) {
   const cat = category(post);
-  const graphic = post.featuredImage && (['look-at-me', 'happy-new-year'].includes(post.slug) || /\.png(?:\?|$)/i.test(post.featuredImage));
+  const graphic = post.featuredImage && (['look-at-me', 'happy-new-year', 'maybe-even-successful'].includes(post.slug) || /\.png(?:\?|$)/i.test(post.featuredImage));
   const summary = strip(post.excerpt || post.content);
   const description = post.excerpt && summary.length <= 180 ? summary : summary.slice(0, 180).replace(/\s+\S*$/, '') + '…';
   const orderIndex = readingOrderIndex.get(postRoute(post));
@@ -376,7 +376,7 @@ const latestSlot = /<!-- latest-story -->[\s\S]*?<!-- end-latest -->/;
 if (!latestSlot.test(homepage)) throw new Error('Missing homepage story slot');
 await writeFile('index.html', homepage.replace(latestSlot, () => `<!-- latest-story -->${latestLink}<!-- end-latest -->`));
 
-const pals = data.posts.filter((post) => category(post).slug === 'dear-prison-pals');
+const pals = data.posts.filter((post) => post.categories.some(cat => cat.slug === 'dear-prison-pals'));
 const palsBody = `<section class="page-hero page-hero--pals"><p class="eyebrow">Letters to the women still inside</p><h1>Dear Prison<br><em>Pals,</em></h1><p>Actual letters about debit cards, probation, men, meetings, peanut butter Snickers, work, God, and everything freedom forgot to explain.</p></section><section class="archive-section"><div class="archive-toolbar"><div><p class="eyebrow">Every installment</p><h2>The letter archive</h2></div><p>${pals.length} letters and counting.</p></div><div class="archive-grid">${pals.map((post, index) => storyCard(post, '../', index, index >= 8)).join('')}</div>${pals.length > 8 ? '<button class="button-link load-more" type="button" data-load-more>Load Older Letters</button>' : ''}</section>`;
 await save('dear-prison-pals', layout({ route: 'dear-prison-pals', title: 'Dear Prison Pals', description: 'Letters from freedom to friends still inside.', active: 'pals', body: palsBody }));
 
@@ -442,6 +442,7 @@ for (let index = 0; index < data.posts.length; index += 1) {
   const prefix = prefixFor(route);
   const cat = category(post);
   const storyClasses = ['story-page'];
+  if (post.slug === 'maybe-even-successful') storyClasses.push('story-page--journal');
   if (post.slug === 'the-other-side-of-a-second-chance') storyClasses.push('story-page--the-other-side-of-a-second-chance');
   if (post.slug === 'one-year-home-an-update-to-persevere') storyClasses.push('story-page--one-year-home');
   const reentryNote = reentryNotes[post.slug];

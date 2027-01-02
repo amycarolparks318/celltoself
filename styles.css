@@ -159,6 +159,15 @@ footer{background:var(--ink);color:var(--cream);display:flex;justify-content:spa
 .article-content h2 { font-size: clamp(2rem, 4vw, 3.2rem); }
 .article-content h3 { font-size: clamp(1.35rem, 3vw, 2rem); }
 .article-content img { display: block; max-width: 100%; height: auto; margin: 2.5rem auto; }
+.story-page--journal .article-featured { display: block; height: auto; max-height: none; object-fit: contain; }
+.story-page--journal .article-header h1 { overflow-wrap: anywhere; }
+.journal-page { width: min(100%, 680px); margin: 1.6rem auto 2.7rem; }
+.journal-page img { width: 100%; margin: 0; box-shadow: 0 3px 10px rgba(36, 30, 18, .12); }
+.journal-page--gratitude { max-width: 440px; }
+@media (max-width: 480px) {
+  .story-page--journal .article-header h1 { font-size: clamp(2.6rem, 12vw, 3.2rem); }
+  .journal-page { margin-block: 1.25rem 2rem; }
+}
 .story-page--the-other-side-of-a-second-chance .article-header { max-width: 900px; margin-inline: auto; }
 .story-page--the-other-side-of-a-second-chance .article-featured { display: block; width: min(100%, 860px); max-height: none; margin: 2.25rem auto 0; object-fit: contain; filter: contrast(1.2) saturate(1.04) brightness(1.02); }
 .story-page--the-other-side-of-a-second-chance .second-chance-image { width: min(100%, 720px); margin: 2.25rem auto; }
