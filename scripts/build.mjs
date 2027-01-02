@@ -1,5 +1,5 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { readPublishedPosts } from './published-posts.mjs';
 import { timeSinceRelease } from '../admin/story-format.js';
@@ -9,6 +9,8 @@ const localPosts = JSON.parse(await readFile('content/local-posts.json', 'utf8')
 const publishedPosts = await readPublishedPosts(importedData.categories);
 const data = { ...importedData, posts: [...publishedPosts, ...localPosts, ...importedData.posts] };
 const siteOrigin = 'https://www.celltoself.com';
+const defaultShareImage = `${siteOrigin}/assets/images/cell-to-self-amy-share.png`;
+const defaultShareAlt = 'Amy beside the Cell to Self logo and the words “Life, Rewritten in Real Time.”';
 const canonicalUrlFor = (route) => `${siteOrigin}/${route ? `${route}/` : ''}`;
 const guideRoute = 'florida-housing-after-prison';
 const sitemapRoutes = new Set(['', 'sunrise']);
@@ -289,14 +291,48 @@ function footer(prefix) {
   </footer>`;
 }
 
+// Read the social file itself. The on-page WebP and archive thumbnail may be smaller.
+const shareImages = new Map();
+function shareImageInfo(url) {
+  if (shareImages.has(url)) return shareImages.get(url);
+  const { origin, pathname } = new URL(url);
+  if (origin !== siteOrigin || !pathname.startsWith('/assets/')) throw new Error('Expected local share image: ' + url);
+  const bytes = readFileSync(path.join('assets', decodeURIComponent(pathname.slice('/assets/'.length))));
+  const info = imageHeader(bytes);
+  if (!info?.width || !info.height) throw new Error('Invalid share image: ' + url);
+  shareImages.set(url, info);
+  return info;
+}
+
+function imageHeader(bytes) {
+  if (bytes.readUInt32BE(0) === 0x89504e47 && bytes.toString('ascii', 12, 16) === 'IHDR') {
+    return { type: 'image/png', width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+  }
+  if (bytes.readUInt16BE(0) !== 0xffd8) return;
+  // JPEG dimensions are in the start-of-frame segment, after variable-length metadata.
+  let offset = 2;
+  while (offset + 8 < bytes.length && bytes[offset] === 0xff) {
+    while (bytes[offset] === 0xff) offset++;
+    const marker = bytes[offset++];
+    if (marker === 0xda || marker === 0xd9) break;
+    const length = bytes.readUInt16BE(offset);
+    if (length < 2 || offset + length > bytes.length) break;
+    if ([0xc0, 0xc1, 0xc2].includes(marker) && length >= 8) {
+      return { type: 'image/jpeg', width: bytes.readUInt16BE(offset + 5), height: bytes.readUInt16BE(offset + 3) };
+    }
+    offset += length;
+  }
+}
+
 function layout({ route = '', title, description, active, body, socialImage, socialImageAlt }) {
   const prefix = prefixFor(route);
   const pageTitle = `${title} — Cell to Self`;
   const canonicalUrl = canonicalUrlFor(canonicalRoute(route));
   const isArticle = /^\d{4}\//.test(route);
-  socialImage ||= `${siteOrigin}/assets/images/cell-to-self-amy-share.png`;
-  socialImageAlt ||= 'Amy beside the Cell to Self logo and the words “Life, Rewritten in Real Time.”';
-  const socialTags = `<meta property="og:title" content="${esc(pageTitle)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="${isArticle ? 'article' : 'website'}"><meta property="og:url" content="${esc(canonicalUrl)}"><meta property="og:site_name" content="Cell to Self"><meta property="og:image" content="${esc(socialImage)}"><meta property="og:image:alt" content="${esc(socialImageAlt)}"><meta property="og:image:type" content="${socialImage.endsWith('.png') ? 'image/png' : 'image/jpeg'}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(pageTitle)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(socialImage)}"><meta name="twitter:image:alt" content="${esc(socialImageAlt)}">`;
+  socialImage ||= defaultShareImage;
+  socialImageAlt ||= defaultShareAlt;
+  const { width, height, type } = shareImageInfo(socialImage);
+  const socialTags = `<meta property="og:title" content="${esc(pageTitle)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="${isArticle ? 'article' : 'website'}"><meta property="og:url" content="${esc(canonicalUrl)}"><meta property="og:site_name" content="Cell to Self"><meta property="og:image" content="${esc(socialImage)}"><meta property="og:image:secure_url" content="${esc(socialImage)}"><meta property="og:image:alt" content="${esc(socialImageAlt)}"><meta property="og:image:type" content="${type}"><meta property="og:image:width" content="${width}"><meta property="og:image:height" content="${height}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(pageTitle)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(socialImage)}"><meta name="twitter:image:alt" content="${esc(socialImageAlt)}">`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${esc(description)}"><meta name="theme-color" content="#11100e"><link rel="canonical" href="${esc(canonicalUrl)}">${socialTags}<link rel="icon" type="image/png" href="${prefix}assets/images/amy-favicon.png"><title>${esc(pageTitle)}</title><link rel="stylesheet" href="${prefix}styles.css?v=20261226-2${route === guideRoute ? "-housing" : ""}"></head><body id="top">${header(prefix, active)}<main id="main-content">${body}</main>${footer(prefix)}<script src="${prefix}main.js?v=20261226-2"></script><script defer src="${prefix}analytics.js"></script></body></html>`;
 }
 
@@ -419,12 +455,12 @@ for (let index = 0; index < data.posts.length; index += 1) {
     : archiveLink;
   const body = `<article class="${storyClasses.join(' ')}"><header class="article-header"><a class="back-link" href="${prefix}stories/">Back to Stories</a><p class="story-meta"><a href="${prefix}${canonicalRoute(`category/${cat.slug}`)}/">${esc(cat.name)}</a>${writtenTimeline(post)}</p><h1>${esc(post.title)}</h1>${post.featuredImage && !post.hideFeaturedImage ? linkStoryImage(localMediaUrl(post.featuredImage, prefix), `<img class="article-featured" src="${localMediaUrl(post.featuredImage, prefix)}" alt="${esc(post.featuredImageAlt || decode(post.title))}">`) : ''}</header><div class="article-content">${writtenTimelineOverrides[post.slug] ? `<p class="story-timeline-intro">${writtenTimelineLabel(post)}</p>` : ''}${cleanArticle(post.content, prefix)}${reentryLink}${housingStories.has(post.slug) ? guideLink(prefix) : ''}</div>${relatedStories(post, prefix)}<nav class="story-pagination" aria-label="Story navigation">${previous ? `<a href="${prefix}${postRoute(previous)}/"><span>Previous Story</span><strong>${esc(previous.title)}</strong></a>` : '<span></span>'}${next ? `<a href="${prefix}${postRoute(next)}/"><span>Next Story</span><strong>${esc(next.title)}</strong></a>` : '<span></span>'}</nav>${shareStory(post, route)}<aside class="article-response" aria-label="Respond to this story"><p>Have a thought about this story?</p><a class="button-link article-comment-button" href="${commentUrl}">Send Amy a quick comment</a><a class="button-link article-updates-button" href="${prefix}stay-connected/?subscribe=1#contact-form">Request email updates</a><small>Your comment goes privately to Amy.</small></aside><section class="article-subscribe"><p class="eyebrow">The story is still unfolding</p><h2>Stay connected.</h2><p>Ask Amy for email updates above, or catch up on past stories.</p>${archiveActions}</section></article>`;
   const socialImage = post.featuredImage
-    ? `https://www.celltoself.com${localMediaUrl(post.featuredImage, '').replace(/\.(?:webp|png)$/i, '.jpg').replace(/^/, '/')}`
-    : `${siteOrigin}/assets/images/cell-to-self-amy-share.png`;
+    ? new URL(localMediaUrl(post.featuredImage, '').replace(/\.(?:webp|png)$/i, '.jpg'), siteOrigin).href
+    : undefined;
   const preview = storyPreviews[post.slug];
   const title = preview?.title || strip(post.title);
   const description = preview?.description || strip(post.excerpt || post.content).slice(0, 155);
-  await save(route, layout({ route, title, description, active: 'stories', body, socialImage, socialImageAlt: post.featuredImageAlt || strip(post.title) }));
+  await save(route, layout({ route, title, description, active: 'stories', body, socialImage, socialImageAlt: socialImage ? (post.featuredImageAlt || strip(post.title)) : defaultShareAlt }));
 }
 
 const sitemapEntries = [...sitemapRoutes].sort()

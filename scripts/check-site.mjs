@@ -54,31 +54,43 @@ for (const file of htmlFiles) {
 
 const importedData = JSON.parse(await readFile(path.join(root, 'content', 'wordpress.json'), 'utf8'));
 const localPosts = JSON.parse(await readFile(path.join(root, 'content', 'local-posts.json'), 'utf8'));
-for (const post of [...localPosts, ...importedData.posts]) {
+const publishedPosts = await readPublishedPosts(importedData.categories);
+const posts = [...localPosts, ...importedData.posts, ...publishedPosts];
+for (const post of posts) {
   const [year, month, day] = post.date.slice(0, 10).split('-');
   const route = `${year}/${month}/${day}/${post.slug}`;
   const html = await readFile(path.join(root, route, 'index.html'), 'utf8');
-  const mediaPath = post.featuredImage.match(/\/wp-content\/uploads\/([^?]+)/)?.[1]
-    ?.replace(/\.(?:png|jpe?g)$/i, '.jpg');
+  if (!html.includes('<meta property="og:url" content="https://www.celltoself.com/' + route + '/">') ||
+      !html.includes('<meta property="og:type" content="article">')) {
+    failures.push(route + ': check the story sharing URL and article type');
+  }
+  for (const dimension of ['width', 'height']) {
+    const size = html.match(new RegExp('property="og:image:' + dimension + '" content="([0-9]+)"'))?.[1];
+    if (!(Number(size) > 0)) failures.push(route + ': missing preview image ' + dimension);
+  }
+  // A Writing Desk story can be published without a photo and use the default site card.
+  if (!post.featuredImage && publishedPosts.includes(post)) continue;
+  const mediaPath = post.featuredImage?.match(/\/wp-content\/uploads\/([^?]+)/)?.[1]
+    ?.replace(/\.(?:webp|png|jpe?g)$/i, '.jpg');
   if (!mediaPath) {
     failures.push(`${route}: missing featured image for social sharing`);
     continue;
   }
   const imageUrl = `https://www.celltoself.com/assets/media/${mediaPath}`;
-  if (!html.includes(`<meta property="og:image" content="${imageUrl}">`) || !html.includes(`<meta name="twitter:image" content="${imageUrl}">`)) {
+  if (!html.includes(`<meta property="og:image" content="${imageUrl}">`) ||
+      !html.includes(`<meta property="og:image:secure_url" content="${imageUrl}">`) ||
+      !html.includes(`<meta name="twitter:image" content="${imageUrl}">`)) {
     failures.push(`${route}: featured image is not used for link previews`);
   }
   try { await access(path.join(root, 'assets', 'media', mediaPath)); }
   catch { failures.push(`${route}: missing social image ${mediaPath}`); }
 }
-const publishedPosts = await readPublishedPosts(importedData.categories);
 const expectedPages = 2 + 7 + importedData.categories.length + importedData.posts.length + localPosts.length + publishedPosts.length;
 if (htmlFiles.length !== expectedPages) failures.push(`Expected ${expectedPages} HTML pages, found ${htmlFiles.length}`);
 
 const storiesHtml = await readFile(path.join(root, 'stories', 'index.html'), 'utf8');
 const sitemap = await readFile(path.join(root, 'sitemap.xml'), 'utf8');
 const home = await readFile(path.join(root, 'index.html'), 'utf8');
-const posts = [...localPosts, ...importedData.posts, ...publishedPosts];
 const newestDate = posts.map(post => post.date.slice(0, 10)).sort().at(-1);
 const latestPath = home.match(/<a class="latest-story" href="\.\/([^"]+)"/)?.[1];
 if (!posts.some(post => post.date.startsWith(newestDate) &&
