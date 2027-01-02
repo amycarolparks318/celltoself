@@ -309,7 +309,7 @@ function archiveImage(post, prefix) {
 
 function storyCard(post, prefix, index = 0, hidden = false) {
   const cat = category(post);
-  const graphic = post.featuredImage && (post.slug === 'look-at-me' || /\.png(?:\?|$)/i.test(post.featuredImage));
+  const graphic = post.featuredImage && (['look-at-me', 'happy-new-year'].includes(post.slug) || /\.png(?:\?|$)/i.test(post.featuredImage));
   const summary = strip(post.excerpt || post.content);
   const description = post.excerpt && summary.length <= 180 ? summary : summary.slice(0, 180).replace(/\s+\S*$/, '') + '…';
   const orderIndex = readingOrderIndex.get(postRoute(post));

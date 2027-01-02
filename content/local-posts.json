@@ -1,5 +1,24 @@
 [
   {
+    "id": 610,
+    "date": "2027-01-02T08:00:00",
+    "modified": "2027-01-02T08:00:00",
+    "slug": "happy-new-year",
+    "link": "https://celltoself.com/2027/01/02/happy-new-year/",
+    "title": "Happy New Year!",
+    "excerpt": "<p>2026 was a year of rebuilding and rediscovering my passions. 2027 is a year of giving those passions a platform.</p>",
+    "content": "<p>2026 was a year of rebuilding and rediscovering my passions. 2027 is a year of giving those passions a platform.</p>\n<p>Somewhere between settling into a new career, writing, and exploring new ideas, I found myself developing two projects that reflect very different sides of who I am. One grew from my passion for technology, design, and problem-solving, while the other grew from my lifelong love of writing and storytelling. Both are extensions of who I am and what I love to do.</p>\n<p><strong>In the Clouds Technology</strong> — Website design, custom software development, and creative digital solutions for businesses. Joint venture with my sis!<br><a href=\"https://www.inthecloudstechnology.com/\">www.inthecloudstechnology.com</a></p>\n<p><strong>Cell to Self</strong> — Writing, storytelling, and exploring the complexities of the human experience, alongside prison outreach and reentry initiatives.<br><a href=\"https://www.celltoself.com/\">www.celltoself.com</a></p>\n<p>I'm stepping into 2027 with a renewed sense of purpose, a lot of ideas, and a genuine excitement for the future. I'm looking forward to sharing more of what I've been working on, connecting with new people, and discovering what opportunities lie ahead.</p>\n<p>Happy New Year! ❤️</p>",
+    "categories": [
+      {
+        "id": 786437339,
+        "name": "After the Headline",
+        "slug": "after-the-headline"
+      }
+    ],
+    "featuredImage": "https://celltoself.com/wp-content/uploads/2027/01/in-the-clouds-technology.jpg",
+    "featuredImageAlt": "Amy and Tammie smiling through a blue browser frame beside the In the Clouds Technology logo and the words “Big ideas deserve better websites.”"
+  },
+  {
     "id": 609,
     "date": "2026-12-29T09:00:00",
     "modified": "2026-12-29T09:00:00",
